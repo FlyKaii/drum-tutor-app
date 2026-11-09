@@ -1,11 +1,11 @@
 # Builds the Windows installer on a real Windows machine and publishes it on the Releases page.
-# Runs on every push to main (release "latest") and on version tags like v1.1.0.
+# Runs on every push to the drum-tutor branch (release "drumtutor-latest") and on tags like drumtutor-v1.1.0.
 name: Windows installer
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [drum-tutor]
+    tags: ['drumtutor-v*']
   workflow_dispatch:
 
 permissions:
@@ -47,10 +47,11 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'drumtutor-latest' }}
           name: ${{ github.ref_type == 'tag' && format('DrumTutor {0}', github.ref_name) || 'DrumTutor (latest build)' }}
           body: |
             **Download `DrumTutor-Setup-*.exe` below**, run it, and click through the installer (no admin rights needed).
             Windows may say "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**.
           files: dist/*.exe
-          make_latest: true
+          target_commitish: ${{ github.sha }}
+          make_latest: false
