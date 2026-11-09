@@ -1,0 +1,10 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+build/
+dist/
+packaging/windows/.cache/
+tests/.samples/
+tests/.cache/
+backend/models/

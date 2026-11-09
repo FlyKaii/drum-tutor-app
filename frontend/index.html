@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DrumTutor</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" id="btnHome" title="Songs">
+    <span class="logo">●</span> DrumTutor
+  </button>
+  <div class="song-meta">
+    <div id="songTitle">No song loaded</div>
+    <div id="songSub" class="muted"></div>
+  </div>
+  <div class="top-actions">
+    <button id="btnNew" class="primary">+ Song</button>
+    <button id="btnHelp" class="icon" title="Keyboard shortcuts (?)">?</button>
+    <button id="btnQuit" class="hidden" title="Stop DrumTutor (closes the app)">Quit</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="view3d" id="view3d">
+      <div class="hud-tl">
+        <div id="hudSection" class="hud-section">—</div>
+        <div id="hudPos" class="hud-pos">Bar 1 · Beat 1</div>
+      </div>
+      <div class="hud-tr">
+        <div id="hudSpeed" class="chip">100%</div>
+        <div id="hudLoop" class="chip loopchip hidden">LOOP</div>
+        <div id="hudMidi" class="chip hidden"></div>
+      </div>
+      <div id="countIn" class="countin hidden"></div>
+      <div id="hudUpcoming" class="hud-upcoming hidden"></div>
+      <div class="cam-buttons" id="camButtons">
+        <button data-view="drummer" class="on">Drummer</button>
+        <button data-view="over">Shoulder</button>
+        <button data-view="front">Front</button>
+        <button data-view="top">Top</button>
+        <button data-view="side">Side</button>
+        <button data-view="feet">Feet</button>
+      </div>
+    </div>
+    <div class="highway-wrap">
+      <canvas id="highway"></canvas>
+      <div class="zoom">
+        <button id="zoomOut" title="Zoom out">−</button>
+        <button id="zoomIn" title="Zoom in">+</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" id="tabs">
+      <button data-tab="parts" class="on">Parts</button>
+      <button data-tab="practice">Practice</button>
+      <button data-tab="sound">Sound</button>
+      <button data-tab="view">View</button>
+      <button data-tab="edit">Edit</button>
+    </nav>
+
+    <div class="tab" data-tab="parts">
+      <div class="row gap">
+        <button id="loopBar1">Loop this bar</button>
+        <button id="loopBar2">Loop 2 bars</button>
+        <button id="loopBar4">Loop 4 bars</button>
+      </div>
+      <h3>Song parts</h3>
+      <div id="sectionList" class="list"></div>
+      <h3>Fills <span class="muted small" id="fillCount"></span></h3>
+      <div id="fillList" class="list compact"></div>
+    </div>
+
+    <div class="tab hidden" data-tab="practice">
+      <h3>Speed <span id="speedVal" class="val">100%</span></h3>
+      <input type="range" id="speed" min="25" max="150" step="1" value="100">
+      <div class="row gap presets" id="speedPresets">
+        <button data-s="50">50%</button><button data-s="60">60%</button><button data-s="75">75%</button>
+        <button data-s="85">85%</button><button data-s="100">100%</button>
+      </div>
+      <p class="muted small">Pitch is preserved when slowing down. Effective tempo: <b id="effBpm">—</b> BPM</p>
+
+      <h3>Loop</h3>
+      <div class="row gap">
+        <button id="setA">Set A</button><button id="setB">Set B</button>
+        <button id="loopToggle" class="toggle">Loop off</button>
+        <button id="loopClear">Clear</button>
+      </div>
+      <p class="muted small" id="loopInfo">Drag across the timeline at the bottom to loop any range. Loops snap to bars.</p>
+      <label class="check"><input type="checkbox" id="snapLoop" checked> Snap loop points to bars</label>
+      <label class="check"><input type="checkbox" id="rewindOnStop"> On stop, jump back to where I pressed play</label>
+
+      <h3>Tempo trainer</h3>
+      <label class="check"><input type="checkbox" id="trainerOn"> Speed up automatically while looping</label>
+      <div class="grid2">
+        <label>Start at <select id="trStart"><option>50</option><option selected>60</option><option>70</option><option>80</option></select>%</label>
+        <label>Then +<select id="trStep"><option>2</option><option selected>5</option><option>10</option></select>%</label>
+        <label>Every <select id="trEvery"><option>1</option><option selected>2</option><option>3</option><option>4</option></select> loops</label>
+        <label>Up to <select id="trTarget"><option>80</option><option>90</option><option selected>100</option><option>110</option><option>120</option></select>%</label>
+      </div>
+      <p class="muted small" id="trainerInfo"></p>
+
+      <h3>Count-in &amp; metronome</h3>
+      <div class="row gap seg" id="countInSeg">
+        <button data-c="0" class="on">No count-in</button><button data-c="1">1 bar</button><button data-c="2">2 bars</button>
+      </div>
+      <label class="check"><input type="checkbox" id="countEveryLoop"> Count in before every loop repeat</label>
+      <label class="check"><input type="checkbox" id="metroOn"> Metronome (follows the song's tempo)</label>
+      <div class="row gap seg" id="metroSub">
+        <button data-m="1" class="on">Quarters</button><button data-m="2">8ths</button><button data-m="4">16ths</button>
+      </div>
+      <label>Click volume <input type="range" id="clickVol" min="0" max="1" step="0.01" value="0.7"></label>
+
+      <h3>Electronic kit (MIDI)</h3>
+      <button id="midiConnect">Connect MIDI kit</button>
+      <p class="muted small" id="midiInfo">Plug in an e-kit to get timing feedback on every hit (Chrome/Edge).</p>
+      <label>Kit latency <span class="val" id="midiLatVal">0 ms</span><input type="range" id="midiLat" min="0" max="150" step="1" value="0"></label>
+    </div>
+
+    <div class="tab hidden" data-tab="sound">
+      <h3>What you hear</h3>
+      <div class="seg col" id="sourceSeg">
+        <button data-src="mix">🎵 Full song</button>
+        <button data-src="drums">🥁 Drums only (isolated)</button>
+        <button data-src="backing">🎸 Song without drums (play along)</button>
+        <button data-src="none">🔇 No song audio</button>
+      </div>
+      <label>Song volume <input type="range" id="musicVol" min="0" max="1" step="0.01" value="1"></label>
+
+      <h3>Chart drums (synth)</h3>
+      <label class="check"><input type="checkbox" id="synthOn"> Play the transcribed notes with a drum synth</label>
+      <p class="muted small">Handy over "Song without drums" to hear exactly what the chart says, or to check the transcription.</p>
+      <label>Synth volume <input type="range" id="synthVol" min="0" max="1.5" step="0.01" value="0.8"></label>
+      <div class="row gap wrap" id="muteInst"></div>
+
+      <h3>Sync</h3>
+      <label>Visual / audio offset <span class="val" id="offsetVal">0 ms</span>
+        <input type="range" id="offset" min="-250" max="250" step="5" value="0"></label>
+      <p class="muted small">If hits look early/late versus what you hear (Bluetooth headphones add ~150 ms), nudge this.</p>
+    </div>
+
+    <div class="tab hidden" data-tab="view">
+      <h3>Drummer</h3>
+      <label class="check"><input type="checkbox" id="showDrummer" checked> Show the 3D drummer</label>
+      <label>Body opacity <input type="range" id="drummerOpacity" min="0.1" max="1" step="0.05" value="0.55"></label>
+      <label class="check"><input type="checkbox" id="showLabels" checked> L / R / RF / LF labels</label>
+      <label class="check"><input type="checkbox" id="showApproach" checked> Target rings for the next hit</label>
+      <label class="check"><input type="checkbox" id="lefty"> Left-handed (mirror kit &amp; sticking)</label>
+      <h3>Note highway</h3>
+      <label class="check"><input type="checkbox" id="showHands" checked> Show sticking (R / L) on notes</label>
+      <label>Zoom <input type="range" id="zoom" min="60" max="900" step="10" value="220"></label>
+      <label>Look-ahead position <input type="range" id="playheadPos" min="0.08" max="0.5" step="0.01" value="0.2"></label>
+      <div class="row gap wrap" id="laneToggles"></div>
+      <h3>Layout</h3>
+      <label>3D / highway split <input type="range" id="split" min="25" max="80" step="1" value="58"></label>
+    </div>
+
+    <div class="tab hidden" data-tab="edit">
+      <p class="muted small">Automatic transcription isn't perfect. Fix notes here — edits are saved per song.</p>
+      <button id="editToggle" class="toggle wide">✎ Edit mode: off</button>
+      <div class="grid2">
+        <label>Snap <select id="editSnap"><option value="4">16ths</option><option value="2">8ths</option><option value="3">8th triplets</option><option value="6">16th triplets</option><option value="0">Off</option></select></label>
+        <button id="undo">↶ Undo</button>
+      </div>
+      <h3>Bulk change (loop range or current part)</h3>
+      <div class="grid2">
+        <label>Replace <select id="bulkFrom"></select></label>
+        <label>with <select id="bulkTo"></select></label>
+      </div>
+      <div class="row gap">
+        <button id="bulkGo">Replace</button>
+        <button id="bulkSticking">Re-do sticking</button>
+      </div>
+      <h3>Timing</h3>
+      <div class="row gap">
+        <button id="nudgeEarly">Notes −10 ms</button><button id="nudgeLate">Notes +10 ms</button>
+      </div>
+      <h3>Parts</h3>
+      <div class="row gap">
+        <button id="splitHere">Split part at playhead</button>
+        <button id="renamePart">Rename current part</button>
+      </div>
+      <h3>Save</h3>
+      <div class="row gap wrap">
+        <button id="saveChart" class="primary">Save edits</button>
+        <button id="revertChart">Revert to auto</button>
+        <button id="exportChart">Export JSON</button>
+        <label class="filebtn">Import JSON<input type="file" id="importChart" accept=".json,application/json"></label>
+      </div>
+      <p class="muted small" id="editInfo"></p>
+    </div>
+  </aside>
+</main>
+
+<footer class="transport">
+  <canvas id="overview" title="Click to jump · drag to loop · click a part name to select it"></canvas>
+  <div class="controls">
+    <div class="ctl-group">
+      <button id="prevSection" title="Previous part ([ / PgUp)">⏮</button>
+      <button id="prevBar" title="Back one bar (←)">◀</button>
+      <button id="play" class="play" title="Play / pause (Space)">▶</button>
+      <button id="nextBar" title="Forward one bar (→)">▶︎|</button>
+      <button id="nextSection" title="Next part (] / PgDn)">⏭</button>
+    </div>
+    <div class="ctl-group readout">
+      <span id="time">0:00 / 0:00</span>
+      <span id="bpm" class="muted"></span>
+    </div>
+    <div class="ctl-group">
+      <button id="speedDown" title="Slower (-)">−</button>
+      <span id="speedReadout" class="val">100%</span>
+      <button id="speedUp" title="Faster (+)">+</button>
+      <button id="loopBtn" class="toggle" title="Loop (L)">⟲ Loop</button>
+      <button id="metroBtn" class="toggle" title="Metronome (M)">♩ Click</button>
+    </div>
+  </div>
+</footer>
+
+<div id="home" class="modal hidden">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>Learn a song on drums</h2>
+    <p class="muted">Paste a YouTube link. DrumTutor isolates the drums, transcribes every hit, finds the song parts and fills, and builds an interactive lesson.</p>
+    <form id="urlForm" class="row">
+      <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" required>
+      <button class="primary" type="submit">Make tutorial</button>
+    </form>
+    <div class="row gap small-gap">
+      <label class="filebtn">…or upload an audio file<input type="file" id="fileInput" accept="audio/*,video/*"></label>
+      <button id="demoBtn">Try the demo groove</button>
+    </div>
+    <div id="job" class="job hidden">
+      <div class="bar"><div id="jobBar"></div></div>
+      <div id="jobMsg" class="muted small"></div>
+    </div>
+    <div id="serverNote" class="note hidden"></div>
+    <h3>Your songs</h3>
+    <div id="library" class="library"><p class="muted small">Nothing yet.</p></div>
+  </div>
+</div>
+
+<div id="help" class="modal hidden">
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>Keyboard shortcuts</h2>
+    <table class="keys">
+      <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Back / forward one bar (<kbd>Shift</kbd>: one beat)</td></tr>
+      <tr><td><kbd>[</kbd> <kbd>]</kbd> or <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Previous / next part</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Back to loop start / where you last pressed play</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Loop on/off</td></tr>
+      <tr><td><kbd>A</kbd> <kbd>B</kbd></td><td>Set loop start / end at the playhead</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Loop the current part</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Loop 1 / 2 / 4 / 8 bars from the current bar</td></tr>
+      <tr><td><kbd>-</kbd> <kbd>=</kbd> <kbd>0</kbd></td><td>Slower / faster / 100%</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Metronome</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Cycle count-in (off / 1 / 2 bars)</td></tr>
+      <tr><td><kbd>F1</kbd>–<kbd>F4</kbd> or <kbd>Q W E R</kbd></td><td>Full song / drums only / no drums / silent</td></tr>
+      <tr><td><kbd>D</kbd></td><td>Synth chart drums on/off</td></tr>
+      <tr><td><kbd>V</kbd></td><td>Next camera view</td></tr>
+      <tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>Step to previous / next note (paused)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo edit</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+scroll on highway</td><td>Zoom</td></tr>
+    </table>
+    <p class="muted small">Drag the note highway to scrub. Drag on the bottom timeline to make a loop.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

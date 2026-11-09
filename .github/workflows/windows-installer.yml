@@ -1,0 +1,56 @@
+# Builds the Windows installer on a real Windows machine and publishes it on the Releases page.
+# Runs on every push to main (release "latest") and on version tags like v1.1.0.
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+
+      - name: Build installer
+        run: python packaging/windows/build.py
+
+      - name: Check the bundled app starts (real Windows)
+        shell: pwsh
+        run: |
+          $env:DRUMTUTOR_DATA = "$env:RUNNER_TEMP\dt-data"
+          $py = "build\DrumTutor\python\python.exe"
+          & $py -c "import numpy, scipy.signal, librosa, soundfile, onnxruntime, fastapi, uvicorn, yt_dlp, imageio_ffmpeg; print('imports ok')"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Push-Location build\DrumTutor\app\backend
+          & ..\..\python\python.exe -c "import server, separation, analyze; print('engines', separation.available_engines()); print('ffmpeg', analyze.ffmpeg_exe())"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DrumTutor-Setup
+          path: dist/*.exe
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+          name: ${{ github.ref_type == 'tag' && format('DrumTutor {0}', github.ref_name) || 'DrumTutor (latest build)' }}
+          body: |
+            **Download `DrumTutor-Setup-*.exe` below**, run it, and click through the installer (no admin rights needed).
+            Windows may say "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**.
+          files: dist/*.exe
+          make_latest: true
