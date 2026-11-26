@@ -122,7 +122,8 @@ def stage_app():
 
 def stage_launcher():
     exe = os.path.join(HERE, "DrumTutor.exe")
-    if shutil.which("x86_64-w64-mingw32-gcc"):
+    # recompile only where the full mingw cross toolchain exists; otherwise use the committed exe
+    if shutil.which("x86_64-w64-mingw32-gcc") and shutil.which("x86_64-w64-mingw32-windres"):
         subprocess.run(["x86_64-w64-mingw32-windres", "launcher.rc", "-O", "coff", "-o", "launcher.res"], cwd=HERE, check=True)
         subprocess.run(["x86_64-w64-mingw32-gcc", "-O2", "-municode", "-mwindows", "launcher.c", "launcher.res",
                         "-lshlwapi", "-o", "DrumTutor.exe"], cwd=HERE, check=True)
