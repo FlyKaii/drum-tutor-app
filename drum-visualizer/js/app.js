@@ -6,7 +6,7 @@
 
   // ---------- Settings ----------
   const settings = Object.assign(
-    { scene: 0, autoCycle: 0, shuffle: false, hueShift: 0, quality: 1, sensitivity: 1, curve: 0.75, inputId: 'all', channel: -1, hudPinned: false },
+    { scene: 0, autoCycle: 0, shuffle: false, hueShift: 0, quality: 1, sensitivity: 1, curve: 0.75, inputId: 'all', channel: -1, hudPinned: false, kitDial: 'step' },
     (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })()
   );
   const save = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
@@ -29,6 +29,7 @@
     hue(padId) { return U.wrapHue(DV.PAD[padId].hue + this.hueShift); },
   };
 
+  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
   const instances = new Array(DV.scenes.length).fill(null);
   let current = null, currentIdx = -1, trans = 0, sceneTime = 0, started = false;
 
@@ -62,7 +63,8 @@
     currentIdx = i; sceneTime = 0;
     settings.scene = i; save();
     if (!quiet) toast(DV.scenes[i].name, DV.scenes[i].desc);
-    document.querySelectorAll('.scene-btn').forEach((b, k) => b.classList.toggle('active', k === i));
+    document.querySelectorAll('.scene-btn').forEach((b) => b.classList.toggle('active', +b.dataset.i === i));
+    $('c-scene-name').textContent = `${i + 1}. ${DV.scenes[i].name}`;
   }
 
   function nextScene(dir = 1) {
@@ -99,6 +101,24 @@
       : `note ${m.note} · vel ${m.rawVel} · not mapped`;
     $('last-hit').textContent = txt;
     if (m.learned) { renderMap(); $('map-msg').textContent = `Note ${m.note} → ${DV.PAD[m.pad].name}`; }
+  });
+
+  // ---------- TD-17 kit dial (Program Change) ----------
+  let lastProgram = null;
+  input.onProgram((prog) => {
+    $('last-hit').textContent = `kit dial → program ${prog} (kit ${prog + 1})`;
+    const prev = lastProgram;
+    lastProgram = prog;
+    if (!started || settings.kitDial === 'off') return;
+    if (settings.kitDial === 'absolute') return setScene(prog % DV.scenes.length);
+    let dir = 1;
+    if (prev !== null) {
+      let d = prog - prev;
+      if (d === 0) return;
+      if (Math.abs(d) > 20) d = -d; // wrapped around (e.g. kit 50 -> kit 1 is still "forward")
+      dir = d > 0 ? 1 : -1;
+    }
+    setScene(currentIdx + dir);
   });
 
   // ---------- Main loop ----------
@@ -144,8 +164,9 @@
     const mon = $('pad-monitor');
     mon.innerHTML = '';
     for (const p of DV.PADS) {
-      const el = document.createElement('span');
-      el.className = 'chip'; el.textContent = p.name;
+      const el = document.createElement('button');
+      el.className = 'chip'; el.textContent = p.name; el.title = `Trigger ${p.name}`;
+      el.onclick = () => input.hit(p.id, 'head', 110, null, 'mouse');
       el.style.setProperty('--c', U.hsl(st.hue(p.id), 100, 65));
       mon.appendChild(el); chips[p.id] = el;
     }
@@ -197,11 +218,13 @@
     const list = $('scene-list');
     list.innerHTML = '';
     DV.scenes.forEach((s, i) => {
-      const b = document.createElement('button');
-      b.className = 'scene-btn';
-      b.innerHTML = `<span class="n">${i + 1}</span>${s.name}<small>${s.desc}</small>`;
-      b.onclick = () => setScene(i);
-      list.appendChild(b);
+      for (const [parent, close] of [[list, false], [$('picker-grid'), true]]) {
+        const b = document.createElement('button');
+        b.className = 'scene-btn'; b.dataset.i = i;
+        b.innerHTML = `<span class="n">${SCENE_KEYS[i] || ''}</span>${s.name}<small>${s.desc}</small>`;
+        b.onclick = () => { setScene(i); if (close) showPicker(false); };
+        parent.appendChild(b);
+      }
     });
 
     const bind = (id, key, parse, after) => {
@@ -213,7 +236,6 @@
         save(); after && after();
       });
     };
-    bind('set-auto', 'autoCycle', Number);
     bind('set-shuffle', 'shuffle', Boolean);
     bind('set-hue', 'hueShift', Number, () => { st.hueShift = settings.hueShift; buildChips(); });
     bind('set-quality', 'quality', Number, resize);
@@ -224,6 +246,8 @@
     const ch = $('set-channel');
     for (let c = 0; c < 16; c++) ch.insertAdjacentHTML('beforeend', `<option value="${c}">Channel ${c + 1}${c === 9 ? ' (TD-17 default)' : ''}</option>`);
     bind('set-channel', 'channel', Number, applyInputSettings);
+    bind('set-dial', 'kitDial', String);
+    bind('set-auto', 'autoCycle', Number, syncControls);
 
     $('btn-demo').onclick = toggleDemo;
     $('btn-close').onclick = () => showMenu(false);
@@ -259,17 +283,81 @@
   }
 
   function showMenu(on) {
+    if (on) showPicker(false);
     $('menu').classList.toggle('hidden', !on);
     if (!on && input.learnPad) { input.learnPad = null; renderMap(); }
     if (on) wake();
   }
   const menuOpen = () => !$('menu').classList.contains('hidden');
 
+  const pickerOpen = () => !$('scene-picker').classList.contains('hidden');
+  function showPicker(on) { $('scene-picker').classList.toggle('hidden', !on); if (on) wake(); }
+
   function toggleDemo() {
     const on = DV.demo.toggle();
-    $('btn-demo').textContent = 'Demo groove: ' + (on ? 'on' : 'off');
-    $('btn-demo').classList.toggle('on', on);
-    toast(on ? 'Demo groove on' : 'Demo groove off', on ? 'Press D again to stop' : '');
+    toast(on ? 'Demo groove on' : 'Demo groove off', on ? 'Press D or the Demo button to stop' : '');
+    syncControls();
+  }
+  function toggleBlackout() { $('blackout').classList.toggle('on'); syncControls(); }
+  function shiftColour() {
+    settings.hueShift = (settings.hueShift + 45) % 360; st.hueShift = settings.hueShift; save();
+    $('set-hue').value = settings.hueShift; buildChips(); renderMap();
+    toast('Colour shift', `+${settings.hueShift}°`);
+  }
+  function cycleAuto() {
+    const opts = [0, 20, 45, 90];
+    settings.autoCycle = opts[(opts.indexOf(settings.autoCycle) + 1) % opts.length] || 0;
+    save(); $('set-auto').value = String(settings.autoCycle);
+    toast('Auto-cycle', settings.autoCycle ? `~${settings.autoCycle}s, switches on a crash` : 'Off');
+    syncControls();
+  }
+  function togglePin() {
+    settings.hudPinned = !settings.hudPinned; save();
+    document.body.classList.toggle('hud-pinned', settings.hudPinned);
+    syncControls();
+  }
+  function syncControls() {
+    $('btn-demo').textContent = 'Demo groove: ' + (DV.demo.on ? 'on' : 'off');
+    $('btn-demo').classList.toggle('on', DV.demo.on);
+    $('c-demo').classList.toggle('on', DV.demo.on);
+    $('c-black').classList.toggle('on', $('blackout').classList.contains('on'));
+    $('c-pin').classList.toggle('on', !!settings.hudPinned);
+    $('c-auto').textContent = 'Auto: ' + (settings.autoCycle ? `~${settings.autoCycle}s` : 'off');
+    $('c-auto').classList.toggle('on', settings.autoCycle > 0);
+    $('c-fs').classList.toggle('on', !!document.fullscreenElement);
+  }
+
+  function bindControls() {
+    $('c-prev').onclick = () => setScene(currentIdx - 1);
+    $('c-next').onclick = () => setScene(currentIdx + 1);
+    $('c-scene').onclick = () => showPicker(!pickerOpen());
+    $('c-auto').onclick = cycleAuto;
+    $('c-color').onclick = shiftColour;
+    $('c-demo').onclick = toggleDemo;
+    $('c-black').onclick = toggleBlackout;
+    $('c-pin').onclick = togglePin;
+    $('c-fs').onclick = fullscreen;
+    $('c-menu').onclick = () => showMenu(!menuOpen());
+    document.addEventListener('fullscreenchange', syncControls);
+    // Buttons shouldn't keep keyboard focus (Space would "click" them instead of playing the kick)
+    document.querySelectorAll('#hud button').forEach((b) => b.addEventListener('mouseup', () => b.blur()));
+
+    // Mouse on the visuals: scroll = change scene, double-click = fullscreen, right-click = settings
+    let wheelAcc = 0, wheelAt = 0;
+    canvas.addEventListener('wheel', (e) => {
+      if (!started) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - wheelAt > 600) wheelAcc = 0;
+      wheelAcc += e.deltaY || e.deltaX;
+      if (Math.abs(wheelAcc) >= 50 && now - wheelAt > 350) {
+        setScene(currentIdx + (wheelAcc > 0 ? 1 : -1));
+        wheelAcc = 0; wheelAt = now;
+      }
+    }, { passive: false });
+    canvas.addEventListener('dblclick', () => { if (started) fullscreen(); });
+    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); if (started) showMenu(true); });
+    canvas.addEventListener('mousedown', () => { if (pickerOpen()) showPicker(false); });
   }
 
   // ---------- Keyboard ----------
@@ -297,40 +385,34 @@
       if (!e.repeat) { const [pad, zone] = KEY_PADS[k]; input.hit(pad, zone, U.randInt(80, 127), null, 'key'); }
       return;
     }
-    if (/^[1-9]$/.test(k)) { if (+k <= DV.scenes.length) setScene(+k - 1); return; }
+    const si = SCENE_KEYS.indexOf(k);
+    if (si >= 0) { if (si < DV.scenes.length) setScene(si); return; }
     switch (k) {
       case 'ArrowRight': setScene(currentIdx + 1); break;
       case 'ArrowLeft': setScene(currentIdx - 1); break;
       case 'f': fullscreen(); break;
       case 'm': showMenu(!menuOpen()); break;
-      case 'Escape': showMenu(!menuOpen()); break;
-      case 'h':
-        settings.hudPinned = !settings.hudPinned; save();
-        document.body.classList.toggle('hud-pinned', settings.hudPinned); break;
+      case 'Escape': if (pickerOpen()) showPicker(false); else showMenu(!menuOpen()); break;
+      case 'h': togglePin(); break;
       case 'd': toggleDemo(); break;
-      case 'b': $('blackout').classList.toggle('on'); break;
-      case 'c':
-        settings.hueShift = (settings.hueShift + 45) % 360; st.hueShift = settings.hueShift; save();
-        $('set-hue').value = settings.hueShift; buildChips(); renderMap();
-        toast('Colour shift', `+${settings.hueShift}°`);
-        break;
-      case 'a': {
-        const opts = [0, 20, 45, 90];
-        settings.autoCycle = opts[(opts.indexOf(settings.autoCycle) + 1) % opts.length] || 0;
-        save(); $('set-auto').value = String(settings.autoCycle);
-        toast('Auto-cycle', settings.autoCycle ? `~${settings.autoCycle}s, switches on a crash` : 'Off');
-        break;
-      }
+      case 'b': toggleBlackout(); break;
+      case 'c': shiftColour(); break;
+      case 'a': cycleAuto(); break;
     }
   });
 
   // ---------- Idle cursor / HUD ----------
-  let idleTimer = 0;
+  let idleTimer = 0, overHud = false;
   function wake() {
     document.body.classList.remove('idle');
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (!menuOpen()) document.body.classList.add('idle'); }, 2500);
+    idleTimer = setTimeout(function check() {
+      if (menuOpen() || pickerOpen() || overHud) idleTimer = setTimeout(check, 1000);
+      else document.body.classList.add('idle');
+    }, 2500);
   }
+  $('hud').addEventListener('mouseenter', () => (overHud = true));
+  $('hud').addEventListener('mouseleave', () => (overHud = false));
   window.addEventListener('mousemove', wake);
   window.addEventListener('mousedown', wake);
 
@@ -357,9 +439,11 @@
   resize();
   buildChips();
   buildMenu();
+  bindControls();
   input.onStatus(midiStatus);
   input.init();
   setScene(Math.min(settings.scene | 0, DV.scenes.length - 1), { quiet: true });
+  syncControls();
   $('btn-start-fs').onclick = () => start(true);
   $('btn-start').onclick = () => start(false);
   requestAnimationFrame(frame);

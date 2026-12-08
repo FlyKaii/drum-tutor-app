@@ -1,7 +1,7 @@
 {
   "name": "drumvis",
   "productName": "DrumVis",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reactive wall visuals for your MIDI drum kit (Roland TD-17)",
   "author": "DrumVis",
   "license": "UNLICENSED",

@@ -3,7 +3,7 @@
 DrumVis is a full-screen visualizer that reacts to your **Roland TD-17** (or any MIDI drum kit) as you play.
 Put it on a projector or TV and every hit drives the picture. Each drum has its own colour and its own effect.
 
-![The nine scenes](preview.jpg)
+![All eleven scenes](preview.jpg)
 
 It comes in two forms that run the same visuals:
 
@@ -15,8 +15,8 @@ It comes in two forms that run the same visuals:
 
 ### Get it
 
-- **Portable:** `DrumVis-Portable-1.0.0.exe` is a single file. Double-click to run, no install.
-- **Installer:** `DrumVis-Setup-1.0.0.exe` adds a Start menu and desktop shortcut.
+- **Portable:** `DrumVis-Portable-1.1.0.exe` is a single file. Double-click to run, no install.
+- **Installer:** `DrumVis-Setup-1.1.0.exe` adds a Start menu and desktop shortcut.
 
 Both are built automatically by GitHub Actions (`.github/workflows/drumvis-windows.yml`) on every change to this folder.
 Download them from the repository's **Actions** tab: open the latest *Build DrumVis for Windows* run and get the **DrumVis-Windows** artifact.
@@ -44,7 +44,7 @@ Requires [Node.js](https://nodejs.org) 20 or newer:
 cd drum-visualizer
 npm install
 npm start        # run the app
-npm run dist     # build dist/DrumVis-Setup-1.0.0.exe and dist/DrumVis-Portable-1.0.0.exe
+npm run dist     # build dist/DrumVis-Setup-1.1.0.exe and dist/DrumVis-Portable-1.1.0.exe
 ```
 
 ## Web version
@@ -74,6 +74,8 @@ You can try either version without the kit: press **D** for a built-in demo groo
 | 7 | **Tunnel** | Fly through rings of light. Hits light up rings that rush past you; crashes reshape the tunnel. |
 | 8 | **Lava Lamp** | One molten blob per drum. Hits swell and shove them, and they merge together. |
 | 9 | **Orbit Scope** | A circular oscilloscope inside a feedback loop. Each drum has its own waveform. |
+| 10 | **Inferno** | A live flame simulation fed by your playing. Idle is a low campfire; kick makes it roar, snare throws fireballs, toms shoot jets from the floor, hats kick up embers, and crashes turn it into magic fire in the cymbal's colour. |
+| 11 | **Anime Impact** | Dusk city with falling sakura. Kick = focus lines and ドン!, snare = speed lines and バン!, toms = impact stars, crash = an inverted impact frame and a petal gust, hi-hats flicker the city's windows, ride bell = sparkles and キン!. |
 
 Every scene also follows how hard and how often you're playing. Ghost notes give small reactions and accents give big ones.
 Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the scenes that use cymbal trails.
@@ -82,7 +84,7 @@ Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the sc
 
 | Key | Action |
 |-----|--------|
-| `1`–`9` | Jump to a scene |
+| `1`–`9`, `0`, `-` | Jump to a scene (`0` = Inferno, `-` = Anime Impact) |
 | `←` / `→` | Previous / next scene |
 | `A` | Auto-cycle (off → ~20 s → ~45 s → ~90 s). Waits for your next **crash** before switching, so changes land on the beat. |
 | `C` | Shift the whole colour palette |
@@ -90,9 +92,32 @@ Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the sc
 | `D` | Demo groove on/off |
 | `F` | Fullscreen |
 | `M` / `Esc` | Menu and settings |
-| `H` | Pin the status bar (by default it hides when the mouse is still) |
+| `H` | Pin the control bar (by default it hides when the mouse is still) |
 
-**Keyboard drums** for testing: `Space` kick · `S` snare · `X` cross-stick · `Z` rim · `Q`/`W` hi-hat closed/open ·
+### Mouse
+
+Everything can be done with the mouse:
+
+- **Move the mouse** to bring up the control bar at the bottom: previous/next scene, a scene picker (click the scene name),
+  auto-cycle, colours, demo groove, blackout, pin the bar, fullscreen and settings. Hover any button to see its keyboard shortcut.
+- **Scroll** over the visuals to change scene.
+- **Right-click** the visuals to open settings, and **double-click** to toggle fullscreen.
+- **Click a pad name** in the status row to trigger that drum.
+
+### TD-17 kit dial
+
+Turning the kit dial on the TD-17 changes scene. The module sends a MIDI Program Change for each kit step, and DrumVis
+turns that into next/previous scene. In settings (**TD-17 kit dial**) you can choose instead to have
+**kit number = scene number** (kit 1 → scene 1, kit 11 → scene 11), or to ignore the dial.
+
+- The dial changes the kit **sound** too. To keep one sound while you flip through scenes, copy your favourite kit into a few
+  neighbouring user kit slots on the module.
+- If turning the dial does nothing, check the status row: it shows `kit dial → program N` whenever a program change arrives.
+  If nothing appears, look in the module's MIDI settings (SETUP → MIDI) for the option that transmits program changes, and switch it on.
+
+### Keyboard drums
+
+For testing: `Space` kick · `S` snare · `X` cross-stick · `Z` rim · `Q`/`W` hi-hat closed/open ·
 `P` hi-hat pedal · `E` `R` `T` toms · `Y` `U` crashes · `I` ride · `O` ride bell · `L` aux.
 
 ## Settings (press M)

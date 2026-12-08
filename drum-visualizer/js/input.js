@@ -14,12 +14,13 @@
     hhOpen: 1, // 0 closed .. 1 open (from CC4)
     noteMap: null,
     learnPad: null,
-    _hit: [], _choke: [], _status: [], _raw: [],
+    _hit: [], _choke: [], _status: [], _raw: [], _prog: [],
 
     onHit(fn) { this._hit.push(fn); },
     onChoke(fn) { this._choke.push(fn); },
     onStatus(fn) { this._status.push(fn); },
     onRaw(fn) { this._raw.push(fn); }, // every note-on, mapped or not (for HUD / learn UI)
+    onProgram(fn) { this._prog.push(fn); }, // program change = kit dial on the TD-17
 
     loadMap() {
       try {
@@ -79,6 +80,7 @@
       if (this.channel >= 0 && ch !== this.channel) return;
       if (type === 0x90 && d[2] > 0) this.noteOn(d[1], d[2], 'midi');
       else if (type === 0xb0 && d[1] === 4) this.hhOpen = 1 - d[2] / 127; // TD-17 hi-hat pedal position
+      else if (type === 0xc0) this._prog.forEach((fn) => fn(d[1], ch)); // kit dial turned
       else if (type === 0xa0 && d[2] > 0) {
         // Polyphonic aftertouch = cymbal choke on Roland modules.
         const m = this.noteMap[d[1]];
