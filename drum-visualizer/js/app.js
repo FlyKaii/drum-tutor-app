@@ -165,6 +165,11 @@
         text = 'MIDI: permission denied'; cls = 'err';
         box = '⚠️ MIDI access was blocked. Allow MIDI for this page in the browser’s site settings, then reload.';
         break;
+      case 'error':
+        text = 'MIDI: unavailable'; cls = 'err';
+        box = '⚠️ The MIDI system couldn’t start (' + String(input.error || '').replace(/</g, '&lt;') +
+          '). Reconnect the kit or restart the app. On Windows, close other programs that might be using the TD-17 (DAWs, Roland apps).';
+        break;
       case 'none':
         text = 'MIDI: no devices'; cls = 'warn';
         box = '🔌 No MIDI devices found. Connect your TD-17 by USB (or via a MIDI interface) — it will appear automatically.';

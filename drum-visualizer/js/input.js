@@ -51,7 +51,8 @@
       try {
         this.access = await navigator.requestMIDIAccess({ sysex: false });
       } catch (e) {
-        this.status = 'denied';
+        this.status = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'error';
+        this.error = (e && e.message) || String(e);
         return this._emitStatus();
       }
       this.access.onstatechange = () => this._bind();

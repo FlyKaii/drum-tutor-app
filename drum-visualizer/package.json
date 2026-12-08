@@ -1,0 +1,47 @@
+{
+  "name": "drumvis",
+  "productName": "DrumVis",
+  "version": "1.0.0",
+  "description": "Reactive wall visuals for your MIDI drum kit (Roland TD-17)",
+  "author": "DrumVis",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --x64 --publish never",
+    "dist:dir": "electron-builder --win dir --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "app.drumvis.visualizer",
+    "productName": "DrumVis",
+    "files": [
+      "index.html",
+      "css/**",
+      "js/**",
+      "electron/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "DrumVis",
+      "artifactName": "DrumVis-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "DrumVis-Portable-${version}.exe"
+    }
+  }
+}

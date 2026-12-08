@@ -5,22 +5,61 @@ Put it on a projector or TV and every hit drives the picture. Each drum has its 
 
 ![The nine scenes](preview.jpg)
 
-No install and no build step. It's plain HTML and JavaScript and runs in **Chrome or Edge**, which support Web MIDI.
+It comes in two forms that run the same visuals:
 
-## Quick start
+- **Windows app (recommended for projecting).** It has its own window with no browser bars, MIDI access is automatic,
+  it opens on your projector when one is connected, and it stops the display from sleeping.
+- **Web page.** Open `index.html` in Chrome or Edge. Nothing to install.
 
-1. Connect the TD-17 to your computer with a USB cable (the module's USB COMPUTER port).
-   If the computer doesn't detect it, install the TD-17 USB driver from Roland's support site.
-2. Open `index.html` in Chrome or Edge, and allow MIDI access when the browser asks.
+## Windows app
+
+### Get it
+
+- **Portable:** `DrumVis-Portable-1.0.0.exe` is a single file. Double-click to run, no install.
+- **Installer:** `DrumVis-Setup-1.0.0.exe` adds a Start menu and desktop shortcut.
+
+Both are built automatically by GitHub Actions (`.github/workflows/drumvis-windows.yml`) on every change to this folder.
+Download them from the repository's **Actions** tab: open the latest *Build DrumVis for Windows* run and get the **DrumVis-Windows** artifact.
+
+The app isn't code-signed, so the first time you run it Windows SmartScreen may say *"Windows protected your PC"*.
+Click **More info → Run anyway**.
+
+### Using it
+
+1. Connect the TD-17 to the PC by USB (the module's USB COMPUTER port). If Windows doesn't detect it, install the TD-17 USB driver from Roland's support site.
+2. Launch DrumVis. With a projector connected, the window opens on the projector rather than the laptop screen.
+3. Click **Start fullscreen** and play.
+
+Extra keys in the app: **F11** toggles fullscreen, and **F9** moves the window to the next display and makes it fullscreen there.
+The app remembers its window position for next time.
+
+> On Windows only one program at a time can use a MIDI device. If DrumVis shows "MIDI: unavailable",
+> close any DAW or Roland app that has the TD-17 open, then restart DrumVis.
+
+### Building it yourself
+
+Requires [Node.js](https://nodejs.org) 20 or newer:
+
+```
+cd drum-visualizer
+npm install
+npm start        # run the app
+npm run dist     # build dist/DrumVis-Setup-1.0.0.exe and dist/DrumVis-Portable-1.0.0.exe
+```
+
+## Web version
+
+1. Connect the kit as above.
+2. Open `index.html` in Chrome or Edge, and allow MIDI access when asked.
    - If the browser won't give MIDI access to a local file, serve the folder instead:
      ```
      cd drum-visualizer
      python3 -m http.server 8000
      ```
      then open <http://localhost:8000>.
-3. The start screen should show your TD-17 as connected. Click **Start fullscreen** and play.
+3. Click **Start fullscreen** and play.
 
-You can try it without the kit: press **D** for a built-in demo groove, or play the keyboard drums (listed below).
+You can try either version without the kit: press **D** for a built-in demo groove, or play the keyboard drums (listed below).
 
 ## Scenes
 
@@ -85,8 +124,8 @@ The hi-hat pedal position (CC4) and cymbal chokes (polyphonic aftertouch) are re
 
 ## Projector tips
 
-- Use **Start fullscreen** on the computer that drives the projector. Move the window to that display first if you have more than one screen.
-- The page asks the OS to keep the screen awake while it's running.
+- In the Windows app, **F9** sends the window to the projector. In a browser, drag the window to the projector display before clicking **Start fullscreen**.
+- Both versions keep the screen awake while running.
 - Dark rooms look best. On a washed-out projector, try Synthwave, Equalizer or Lava Lamp, which have more solid colour.
 
 ## Adding your own scene
