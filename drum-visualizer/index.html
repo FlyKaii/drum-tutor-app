@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DrumVis — reactive visuals for your e-kit</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Scene title that fades in when the scene changes -->
+  <div id="toast" aria-live="polite"><div id="toast-title"></div><div id="toast-desc"></div></div>
+
+  <!-- Status bar: shows on mouse move, hides itself when idle (press H to pin) -->
+  <div id="hud">
+    <div id="midi-status"><span class="dot"></span><span id="midi-text">MIDI: starting…</span></div>
+    <div id="pad-monitor"></div>
+    <div id="last-hit">—</div>
+    <div id="hint"><kbd>M</kbd> menu · <kbd>←</kbd><kbd>→</kbd> scenes · <kbd>F</kbd> fullscreen · <kbd>H</kbd> pin bar</div>
+  </div>
+
+  <div id="blackout"></div>
+
+  <!-- Start screen -->
+  <div id="start" class="overlay">
+    <div class="panel start-panel">
+      <h1>Drum<span>Vis</span></h1>
+      <p class="lead">Reactive wall visuals for your Roland TD-17 (or any MIDI kit).</p>
+      <div id="start-midi" class="midi-box">Looking for MIDI devices…</div>
+      <div class="row">
+        <button id="btn-start-fs" class="primary">Start fullscreen</button>
+        <button id="btn-start">Start in window</button>
+      </div>
+      <details class="keys">
+        <summary>Controls</summary>
+        <div class="grid2">
+          <div><kbd>1</kbd>–<kbd>9</kbd> pick scene</div>
+          <div><kbd>←</kbd> <kbd>→</kbd> previous / next scene</div>
+          <div><kbd>A</kbd> auto-cycle (changes on a crash)</div>
+          <div><kbd>C</kbd> shift colour palette</div>
+          <div><kbd>B</kbd> blackout</div>
+          <div><kbd>D</kbd> demo groove (no kit needed)</div>
+          <div><kbd>F</kbd> fullscreen</div>
+          <div><kbd>M</kbd> / <kbd>Esc</kbd> menu &amp; settings</div>
+          <div><kbd>H</kbd> pin / unpin status bar</div>
+        </div>
+        <p class="small">Keyboard drums for testing: <kbd>Space</kbd> kick · <kbd>S</kbd> snare · <kbd>X</kbd> cross-stick ·
+          <kbd>Q</kbd>/<kbd>W</kbd> hi-hat closed/open · <kbd>P</kbd> hat pedal · <kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd> toms ·
+          <kbd>Y</kbd> <kbd>U</kbd> crashes · <kbd>I</kbd> ride · <kbd>O</kbd> ride bell · <kbd>L</kbd> aux</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- Menu / settings -->
+  <div id="menu" class="overlay hidden">
+    <div class="panel menu-panel">
+      <div class="menu-head">
+        <h2>Drum<span>Vis</span></h2>
+        <button id="btn-close" class="ghost" title="Close (Esc)">✕</button>
+      </div>
+
+      <section>
+        <h3>Scenes</h3>
+        <div id="scene-list" class="scene-grid"></div>
+      </section>
+
+      <section class="cols">
+        <div>
+          <h3>Show</h3>
+          <label>Auto-cycle
+            <select id="set-auto">
+              <option value="0">Off</option>
+              <option value="20">Every ~20 s</option>
+              <option value="45">Every ~45 s</option>
+              <option value="90">Every ~90 s</option>
+              <option value="180">Every ~3 min</option>
+            </select>
+          </label>
+          <p class="small">Waits for your next crash before switching, so changes land on the beat.</p>
+          <label class="check"><input type="checkbox" id="set-shuffle"> Shuffle order</label>
+          <label>Colour shift <input type="range" id="set-hue" min="0" max="359" step="1"></label>
+          <label>Render quality
+            <select id="set-quality">
+              <option value="1">100% (sharpest)</option>
+              <option value="0.75">75%</option>
+              <option value="0.5">50% (fastest)</option>
+            </select>
+          </label>
+        </div>
+        <div>
+          <h3>Response</h3>
+          <label>Intensity <input type="range" id="set-sens" min="0.5" max="2" step="0.05"></label>
+          <label>Soft-hit boost <input type="range" id="set-curve" min="0.35" max="1.2" step="0.05"></label>
+          <p class="small">Slide left to make ghost notes and light playing more visible.</p>
+          <h3>MIDI</h3>
+          <label>Input
+            <select id="set-input"><option value="all">All inputs</option></select>
+          </label>
+          <label>Channel
+            <select id="set-channel"><option value="-1">Omni (any)</option></select>
+          </label>
+          <div class="row">
+            <button id="btn-demo">Demo groove: off</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3>Pad mapping <span class="small">— hit <em>Learn</em>, then strike the pad on your kit</span></h3>
+        <div id="map-table"></div>
+        <div class="row">
+          <button id="btn-map-reset">Reset to TD-17 defaults</button>
+          <span id="map-msg" class="small"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script src="js/kit.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/scenes/rings.js"></script>
+  <script src="js/scenes/hyperspace.js"></script>
+  <script src="js/scenes/equalizer.js"></script>
+  <script src="js/scenes/fireworks.js"></script>
+  <script src="js/scenes/kaleidoscope.js"></script>
+  <script src="js/scenes/synthwave.js"></script>
+  <script src="js/scenes/tunnel.js"></script>
+  <script src="js/scenes/lava.js"></script>
+  <script src="js/scenes/orbit.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
