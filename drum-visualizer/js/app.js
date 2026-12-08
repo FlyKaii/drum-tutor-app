@@ -6,7 +6,7 @@
 
   // ---------- Settings ----------
   const settings = Object.assign(
-    { scene: 0, autoCycle: 0, shuffle: false, hueShift: 0, quality: 1, sensitivity: 1, curve: 0.75, inputId: 'all', channel: -1, hudPinned: false, kitDial: 'step' },
+    { scene: 0, autoCycle: 0, shuffle: false, hueShift: 0, quality: 1, sensitivity: 1, curve: 0.75, inputId: 'all', channel: -1, hudPinned: false, kitDial: 'step', audioSource: 'off', audioLabel: '', audioGain: 1.5 },
     (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })()
   );
   const save = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
@@ -29,7 +29,7 @@
     hue(padId) { return U.wrapHue(DV.PAD[padId].hue + this.hueShift); },
   };
 
-  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
+  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
   const instances = new Array(DV.scenes.length).fill(null);
   let current = null, currentIdx = -1, trans = 0, sceneTime = 0, started = false;
 
@@ -128,6 +128,8 @@
     last = now;
     st.t += dt; st.dt = dt; sceneTime += dt;
     DV.demo.update(dt);
+    DV.audio.update(dt);
+    audioMeters();
     st.hhOpen = input.hhOpen;
     for (const k in st.pulse) st.pulse[k] *= Math.exp(-dt * 6);
     for (const k in st.padPulse) st.padPulse[k] *= Math.exp(-dt * 6);
@@ -213,6 +215,51 @@
     sel.value = inputs.some((i) => i.id === settings.inputId) ? settings.inputId : 'all';
   }
 
+  // ---------- Music input ----------
+  const IS_APP = /Electron/i.test(navigator.userAgent);
+  async function refreshAudioDevices() {
+    const sel = $('set-audio');
+    const devs = DV.audio.devices ? await DV.audio.devices() : [];
+    sel.innerHTML = '<option value="off">Nothing (off)</option><option value="system">This PC’s sound (music you’re playing)</option>' +
+      devs.filter((d) => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        .map((d, i) => `<option value="device:${d.deviceId}">${(d.label || 'Audio input ' + (i + 1)).replace(/</g, '&lt;')}</option>`).join('');
+    const want = settings.audioSource;
+    if ([...sel.options].some((o) => o.value === want)) sel.value = want;
+    else if (want.startsWith('device:')) { sel.insertAdjacentHTML('beforeend', '<option value="' + want.replace(/"/g, '') + '">Saved audio input</option>'); sel.value = want; }
+    else sel.value = 'off';
+  }
+  function startAudio() {
+    const src = settings.audioSource || 'off';
+    if (src.startsWith('device:')) DV.audio.start('device', src.slice(7), settings.audioLabel);
+    else DV.audio.start(src === 'system' ? 'system' : 'off');
+  }
+  function audioStatus(status, error) {
+    const msg = $('audio-msg'), ind = $('audio-status');
+    ind.classList.toggle('hidden', status === 'off');
+    ind.classList.toggle('err', status === 'error');
+    const sys = DV.audio.source === 'system';
+    if (status === 'starting') msg.textContent = sys && !IS_APP ? 'Pick “Entire screen” and tick “Share system audio”, then Share.' : 'Starting…';
+    else if (status === 'on') {
+      msg.textContent = sys ? '✅ Listening to this PC’s sound. Play some music — the Area 51 UFO reacts to it.'
+        : '✅ Listening to this input' + (DV.audio.note ? ' (' + DV.audio.note + ')' : '') + '.';
+      if (!sys) {
+        if (DV.audio.deviceId && 'device:' + DV.audio.deviceId !== settings.audioSource) { settings.audioSource = 'device:' + DV.audio.deviceId; save(); }
+        refreshAudioDevices(); // device names become visible once permission is granted
+      }
+      toast('Music input on', sys ? 'Listening to this PC’s sound' : 'Listening to the audio input');
+    } else if (status === 'error') {
+      msg.textContent = '⚠️ Couldn’t listen: ' + error + '.';
+      toast('Music input failed', String(error));
+    } else msg.textContent = 'The Area 51 UFO’s lights and tractor beam follow the music.';
+    ind.title = status === 'error' ? 'Music input failed — click for settings' : 'Music input — click for settings';
+  }
+  function audioMeters() {
+    if (DV.audio.status !== 'on') return;
+    const w = Math.round(Math.min(1, DV.audio.level) * 100) + '%';
+    $('audio-meter').style.width = w;
+    $('audio-mini').style.width = w;
+  }
+
   // ---------- Menu ----------
   function buildMenu() {
     const list = $('scene-list');
@@ -247,6 +294,17 @@
     for (let c = 0; c < 16; c++) ch.insertAdjacentHTML('beforeend', `<option value="${c}">Channel ${c + 1}${c === 9 ? ' (TD-17 default)' : ''}</option>`);
     bind('set-channel', 'channel', Number, applyInputSettings);
     bind('set-dial', 'kitDial', String);
+    bind('set-again', 'audioGain', Number, () => (DV.audio.gain = settings.audioGain));
+    DV.audio.gain = settings.audioGain;
+    $('set-audio').addEventListener('change', (e) => {
+      const sel = e.target;
+      settings.audioSource = sel.value; settings.audioLabel = sel.value.startsWith('device:') ? sel.options[sel.selectedIndex].textContent : '';
+      save(); startAudio();
+    });
+    $('audio-status').onclick = () => showMenu(true);
+    DV.audio.onStatus(audioStatus);
+    refreshAudioDevices();
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', refreshAudioDevices);
     bind('set-auto', 'autoCycle', Number, syncControls);
 
     $('btn-demo').onclick = toggleDemo;
@@ -431,6 +489,7 @@
     if (fs) fullscreen();
     keepAwake();
     toast(DV.scenes[currentIdx].name, DV.scenes[currentIdx].desc);
+    if (settings.audioSource && settings.audioSource !== 'off') startAudio(); // needs this click in the browser
     wake();
   }
 

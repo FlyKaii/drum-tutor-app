@@ -143,3 +143,13 @@ input[type='range'] { accent-color: var(--accent); }
 .map-row .sw { width: 12px; height: 12px; border-radius: 50%; }
 .map-row .notes { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-row button { padding: 4px 9px; font-size: 12px; }
+
+/* Music input */
+.meter { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 2px 0 6px; }
+#audio-meter { height: 100%; width: 0; background: linear-gradient(90deg, #3cf, #8f6, #fd3, #f55); background-size: 300px 100%; transition: width 0.05s linear; }
+#audio-status { display: flex; align-items: center; gap: 6px; background: none; border: 0; color: inherit; font: inherit; padding: 2px 4px; cursor: pointer; }
+#audio-status.hidden { display: none; }
+#audio-status .note { color: #8f6; }
+#audio-status.err .note { color: #f66; }
+#audio-status .mini { width: 46px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; display: inline-block; }
+#audio-mini { display: block; height: 100%; width: 0; background: #8f6; }

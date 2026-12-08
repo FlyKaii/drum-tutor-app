@@ -1,7 +1,7 @@
 // DrumVis desktop app (Electron). Wraps the same web app in its own window:
 // MIDI access is granted automatically, the display never sleeps, and the
 // window opens on your projector (second display) when one is connected.
-const { app, BrowserWindow, Menu, powerSaveBlocker, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, desktopCapturer, powerSaveBlocker, screen, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -13,7 +13,8 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const ALLOWED = new Set(['midi', 'midiSysex', 'fullscreen', 'screen-wake-lock', 'wake-lock']);
+// 'media' / 'display-capture': listening to music (audio input / the PC's own sound) for the UFO in Area 51.
+const ALLOWED = new Set(['midi', 'midiSysex', 'fullscreen', 'screen-wake-lock', 'wake-lock', 'media', 'display-capture']);
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
 let win = null;
 
@@ -96,6 +97,13 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(ALLOWED.has(permission)));
   session.defaultSession.setPermissionCheckHandler((wc, permission) => ALLOWED.has(permission));
+  // "System audio": answer the page's screen-share request ourselves with the PC's own sound output
+  // (Windows loopback), so there is no picker. The page throws the video away and only analyses the sound.
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
+    desktopCapturer.getSources({ types: ['screen'] })
+      .then((sources) => cb(sources.length ? { video: sources[0], audio: 'loopback' } : {}))
+      .catch(() => cb({}));
+  }, { useSystemPicker: false });
   powerSaveBlocker.start('prevent-display-sleep');
   createWindow();
 });

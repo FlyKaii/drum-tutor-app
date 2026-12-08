@@ -30,6 +30,7 @@
     </div>
     <div id="statusbar">
       <div id="midi-status"><span class="dot"></span><span id="midi-text">MIDI: starting…</span></div>
+      <button id="audio-status" class="hidden" title="Music input — click for settings"><span class="note">♪</span><span class="mini"><span id="audio-mini"></span></span></button>
       <div id="pad-monitor" title="Click a pad to trigger it"></div>
       <div id="last-hit">—</div>
       <div id="hint">Scroll = change scene · Right-click = settings · Double-click = fullscreen</div>
@@ -54,7 +55,7 @@
       <details class="keys">
         <summary>Controls</summary>
         <div class="grid2">
-          <div><kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd> <kbd>-</kbd> pick scene</div>
+          <div><kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> pick scene</div>
           <div><kbd>←</kbd> <kbd>→</kbd> previous / next scene</div>
           <div><kbd>A</kbd> auto-cycle (changes on a crash)</div>
           <div><kbd>C</kbd> shift colour palette</div>
@@ -109,6 +110,16 @@
               <option value="0.5">50% (fastest)</option>
             </select>
           </label>
+          <h3>Music input</h3>
+          <label>Listen to
+            <select id="set-audio">
+              <option value="off">Nothing (off)</option>
+              <option value="system">This PC’s sound (music you’re playing)</option>
+            </select>
+          </label>
+          <label>Music sensitivity <input type="range" id="set-again" min="0.3" max="4" step="0.1"></label>
+          <div class="meter" title="Music level"><div id="audio-meter"></div></div>
+          <p class="small" id="audio-msg">The Area 51 UFO’s lights and tractor beam follow the music.</p>
         </div>
         <div>
           <h3>Response</h3>
@@ -151,6 +162,8 @@
   <script src="js/kit.js"></script>
   <script src="js/input.js"></script>
   <script src="js/demo.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/vendor/three.min.js"></script>
   <script src="js/scenes/rings.js"></script>
   <script src="js/scenes/hyperspace.js"></script>
   <script src="js/scenes/equalizer.js"></script>
@@ -162,6 +175,7 @@
   <script src="js/scenes/orbit.js"></script>
   <script src="js/scenes/inferno.js"></script>
   <script src="js/scenes/anime.js"></script>
+  <script src="js/scenes/area51.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
