@@ -29,7 +29,7 @@
     hue(padId) { return U.wrapHue(DV.PAD[padId].hue + this.hueShift); },
   };
 
-  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '['];
+  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[', ']'];
   const instances = new Array(DV.scenes.length).fill(null);
   let current = null, currentIdx = -1, trans = 0, sceneTime = 0, started = false;
 
