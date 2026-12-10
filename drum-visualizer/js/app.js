@@ -29,7 +29,7 @@
     hue(padId) { return U.wrapHue(DV.PAD[padId].hue + this.hueShift); },
   };
 
-  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[', ']'];
+  const SCENE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[', ']', ';', "'", '\\'];
   const instances = new Array(DV.scenes.length).fill(null);
   let current = null, currentIdx = -1, trans = 0, sceneTime = 0, started = false;
 
@@ -468,12 +468,33 @@
 
   // ---------- Rudiment Coach (separate full-screen practice space) ----------
   const coachOpen = () => !!(DV.coach && DV.coach.isOpen && DV.coach.isOpen());
+  let coachWin = null; // the coach popped out into its own window
+  const coachWinOpen = () => !!(coachWin && !coachWin.closed);
   function openCoach() {
     if (!DV.coach || !DV.coach.open) return;
+    if (coachWinOpen()) { coachWin.focus(); return; }
     showMenu(false); showPicker(false);
     DV.coach.open();
   }
-  if (DV.coach) DV.coach.onClose = () => { last = performance.now(); if (started) wake(); };
+  // "⧉ Pop out": move the coach into its own window (drag it to another monitor); the visuals carry on here.
+  function popOutCoach() {
+    if (coachWinOpen()) { coachWin.focus(); return; }
+    const w = window.open('index.html?coach=window', 'drumvis-coach', 'popup,width=1400,height=900');
+    if (!w) { toast('Pop-up blocked', 'Allow pop-ups for this page to open the coach in its own window'); return; }
+    coachWin = w;
+    if (coachOpen()) DV.coach.close();
+    const poll = setInterval(() => { if (!coachWin || coachWin.closed) { coachWin = null; clearInterval(poll); } }, 1000);
+  }
+  if (DV.coach) {
+    DV.coach.onClose = () => { last = performance.now(); if (started) wake(); };
+    DV.coach.popOut = popOutCoach;
+  }
+  // "⤓ Dock" in the coach window: it closes and the coach opens here again.
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.drumvis !== 'coach-dock' || (coachWin && e.source !== coachWin)) return;
+    coachWin = null;
+    openCoach();
+  });
 
   // ---------- Idle cursor / HUD ----------
   let idleTimer = 0, overHud = false;
@@ -507,6 +528,23 @@
     toast(DV.scenes[currentIdx].name, DV.scenes[currentIdx].desc);
     if (settings.audioSource && settings.audioSource !== 'off') startAudio(); // needs this click in the browser
     wake();
+  }
+
+  // The coach's own window (opened by "⧉ Pop out"): just the coach, no visuals.
+  if (DV.coach && DV.coach.windowMode) {
+    document.body.classList.add('coach-window');
+    document.title = 'DrumVis – Rudiment Coach';
+    input.init();
+    let unloading = false;
+    DV.coach.onClose = () => {
+      if (unloading) return;
+      try { if (window.opener && !window.opener.closed) window.opener.postMessage({ drumvis: 'coach-dock' }, '*'); } catch (e) { /* ignore */ }
+      window.close();
+    };
+    window.addEventListener('pagehide', () => { unloading = true; DV.coach.close(); });
+    DV.coach.open();
+    DV.app = { settings, st, openCoach };
+    return;
   }
 
   window.addEventListener('resize', resize);

@@ -29,7 +29,9 @@ body.coach-open #hud, body.coach-open #toast, body.coach-open #scene-picker { vi
 .co-hitdot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); flex: none; }
 .co-hitdot.flash { animation: co-hit 0.3s ease-out; }
 @keyframes co-hit { from { background: #fff; box-shadow: 0 0 14px #fff; } }
-.co-close { white-space: nowrap; }
+.co-close, .co-pop { white-space: nowrap; }
+/* the coach in its own window: nothing else on the page */
+body.coach-window #stage, body.coach-window #hud, body.coach-window #toast, body.coach-window #start, body.coach-window #scene-picker { display: none !important; }
 
 .co-body { flex: 1; min-height: 0; position: relative; }
 .co-view { position: absolute; inset: 0; overflow: auto; }

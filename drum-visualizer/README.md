@@ -5,6 +5,8 @@ Put it on a projector or TV and every hit drives the picture. Each drum has its 
 
 ![The scenes](preview.jpg)
 
+![Rock Fest ’95, Pixel Quest and Hellscape](flyworlds-preview.jpg)
+
 It comes in two forms that run the same visuals:
 
 - **Windows app (recommended for projecting).** It has its own window with no browser bars, MIDI access is automatic,
@@ -15,8 +17,8 @@ It comes in two forms that run the same visuals:
 
 ### Get it
 
-- **Portable:** `DrumVis-Portable-1.5.0.exe` is a single file. Double-click to run, no install.
-- **Installer:** `DrumVis-Setup-1.5.0.exe` adds a Start menu and desktop shortcut.
+- **Portable:** `DrumVis-Portable-1.6.0.exe` is a single file. Double-click to run, no install.
+- **Installer:** `DrumVis-Setup-1.6.0.exe` adds a Start menu and desktop shortcut.
 
 Both are built automatically by GitHub Actions (`.github/workflows/drumvis-windows.yml`) on every change to this folder.
 Download them from the repository's **Actions** tab: open the latest *Build DrumVis for Windows* run and get the **DrumVis-Windows** artifact.
@@ -44,7 +46,7 @@ Requires [Node.js](https://nodejs.org) 20 or newer:
 cd drum-visualizer
 npm install
 npm start        # run the app
-npm run dist     # build dist/DrumVis-Setup-1.4.0.exe and dist/DrumVis-Portable-1.4.0.exe
+npm run dist     # build dist/DrumVis-Setup-1.6.0.exe and dist/DrumVis-Portable-1.6.0.exe
 ```
 
 ## Web version
@@ -79,6 +81,9 @@ You can try either version without the kit: press **D** for a built-in demo groo
 | 12 | **Area 51** | A 3D grey alien stands at the Area 51 fence at night, under a flickering sodium street lamp, with a UFO hovering over the desert. Every drum pulls a different funny face: kick = shocked "O" mouth, snare = blowing a raspberry, rim = wink, cross-stick = unimpressed, toms = puffed cheeks / kissy face / big grin, hi-hat = eyebrow bounce or a slow blink, hi-hat pedal = head nod, crashes = full scream, ride = skeptical squint, ride bell = glowing eyes, aux = derp. The UFO's LEDs cycle colour and its tractor beam rises and falls with **music playing on your PC** (see [Music input](#music-input)). Needs a graphics card with WebGL (any PC from the last ten years). |
 | 13 | **Aero Dream** | A glossy early-2000s "Frutiger Aero" world: rolling green hills, shiny turquoise water, soap bubbles, puffy clouds and glowing light ribbons, with the camera flying through it on an endless loop. A glass ring waveform floats in the middle of the screen. Kick = the ring pumps, a halo shoots out, the water ripples and the flight speeds up; snare and toms = waves race around the ring and spray bubbles; hi-hats = fine shimmer and twinkling sparkles; crashes = the ring goes wild, the light ribbons blaze, a lens flare and a chunky glossy 2000s sticker ("WICKED!", "MEGA!"…); ride bell = the centre orb lights up; aux = the ring twists in 3D. The tube flashes each pad's colour, and with music input on the ring breathes with the bass. Needs WebGL. |
 | 14 | **Dance Floor** | A goofy, lanky 3D dancer (loud holiday shirt, belly out, droopy mustache, sandals) on a smoky purple-and-blue stage with a glossy floor. Every pad is a dance move. Kick = he jumps (fast kicks become little hops); the busy pads get quick moves so they keep up: snare = body roll, rim = shoulder shimmy, closed hi-hat = MJ-style tiptoe, open hi-hat = a smug tiptoe hold, hi-hat pedal = head nod, ride = shoulder bounce. The rest are set pieces: cross-stick = disco point, ride bell = point and wink, tom 1 = the sprinkler, tom 2 = funky chicken, floor tom = belly wiggle, crash 1 = spin with jazz hands, crash 2 = an attempt at the splits, aux = the floss. Needs WebGL. |
+| 15 | **Rock Fest ’95** | Fly over a 90s open-air rock festival at night, filmed on a camcorder (VHS date stamp, tracking glitches). The camera swoops low over the crowds, through lighting-truss gates and over the stage roofs. A chrome ring of VU meters around a speaker cone floats in the middle and plays along like Aero Dream's ring: kick = the cone pumps, a halo shoots out and the flight speeds up; snare and toms = waves race round the ring; crashes = fireworks, a VHS glitch and a ransom-note word ("ROCK ON!", "ENCORE!"). **The festival plays along too:** every person in the crowd, stage beam, PA speaker cone, pyro jet, searchlight, string light and Ferris-wheel bulb listens to a random drum, so different parts of the crowd jump and fist-pump to different drums and crashes set off a random handful of everything at once. Needs WebGL. |
+| 16 | **Pixel Quest** | A 16-bit video-game world in chunky pixels: fly over floating voxel islands above a sea of clouds, through checkpoint hoops (+1000) and along trails of spinning coins that you collect as you pass (+100). A rainbow ring of blocks with a spinning gem in the middle plays along, and a game HUD keeps your score, coins, hi-score, stage and a combo counter that climbs while you keep playing. **The world plays along too:** every island ripples outwards when its drum hits, jelly-cube critters hop, floating blocks bump and pop out coins, coins jump and spin, trees shake, clouds puff, hoops flash and treasure chests fly open and spray gems on crashes. Crashes also bring pixel fireworks and words like "PERFECT!" and "LEVEL UP!". Needs WebGL. |
+| 17 | **Hellscape** | Fly down a river of lava through a burning canyon, under giant ribcage arches, past demon idols carved into the cliffs and up over the smoking plateaus. A molten ring with obsidian thorns floats in the middle with a demon's eye: its slit pupil dilates on the kick, it glances towards each drum you hit and it blinks when you close the hi-hat. **The underworld plays along too:** patches of lava and the cracks in the rock glow in each drum's colour, ribs and obsidian spires light their veins, braziers flare, lava geysers erupt, idols open their jaws and breathe fire, and lost souls flare up. Crashes bring lightning and fiery words ("HELLFIRE!", "INFERNO!"); the kick shakes the screen. Needs WebGL. |
 
 Every scene also follows how hard and how often you're playing. Ghost notes give small reactions and accents give big ones.
 Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the scenes that use cymbal trails.
@@ -88,6 +93,12 @@ Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the sc
 Press **K** (or the **🥁 Rudiment Coach** button on the start screen, or **Coach** in the control bar) to open a practice area
 that is separate from the visuals. It teaches all **40 PAS International Drum Rudiments** and grades you as you
 play along on the TD-17. Press **Esc** (twice, if something is playing) to go back to the visuals.
+
+**On another monitor:** click **⧉ Pop out** in the coach's top bar to move the coach into its own window. Drag it to
+your second screen (or press **F9** in the Windows app to send it to the next display, **F11** for fullscreen) while the
+visuals carry on in the main window. Both windows hear the kit. In the Windows app the coach window opens on a
+different display from the visuals and remembers where you put it. **⤓ Dock** puts the coach back in the main window,
+and pressing **K** in the main window brings the coach window to the front. Your progress and settings are shared.
 
 ![The Rudiment Coach](coach-preview.jpg)
 
@@ -138,7 +149,7 @@ accuracy) for every rudiment against its goal tempo. Everything is stored on thi
 3. **Grading:** Relaxed, Normal or Strict timing windows.
 
 Coach keys: `Space` play / stop, `L` listen, `W` step mode, `↑`/`↓` tempo ±5 (`Shift` ±1), `T` tap tempo,
-`←`/`→` rudiment, `[`/`]` exercise, `H` lead hand, `G` guide sound, `Esc` stop / back to the visuals.
+`←`/`→` rudiment, `[`/`]` exercise, `H` lead hand, `G` guide sound, `Esc` stop / back to the visuals (in the pop-out window `Esc` only stops).
 With no kit connected, `F` and `J` play left and right strokes (`Shift` for an accent) and `N` plays the bass drum.
 
 Tips for the TD-17 when practising: turn the module's metronome off (the coach has its own click), and if single
@@ -148,7 +159,7 @@ strokes trigger twice, raise the pad's *Retrigger Cancel* or *Mask Time* setting
 
 | Key | Action |
 |-----|--------|
-| `1`–`9`, `0`, `-`, `=`, `[`, `]` | Jump to a scene (`0` = Inferno, `-` = Anime Impact, `=` = Area 51, `[` = Aero Dream, `]` = Dance Floor) |
+| `1`–`9`, `0`, `-`, `=`, `[`, `]`, `;`, `'`, `\` | Jump to a scene (`0` = Inferno, `-` = Anime Impact, `=` = Area 51, `[` = Aero Dream, `]` = Dance Floor, `;` = Rock Fest ’95, `'` = Pixel Quest, `\` = Hellscape) |
 | `←` / `→` | Previous / next scene |
 | `A` | Auto-cycle (off → ~20 s → ~45 s → ~90 s). Waits for your next **crash** before switching, so changes land on the beat. |
 | `C` | Shift the whole colour palette |
@@ -173,7 +184,7 @@ Everything can be done with the mouse:
 
 Turning the kit dial on the TD-17 changes scene. The module sends a MIDI Program Change for each kit step, and DrumVis
 turns that into next/previous scene. In settings (**TD-17 kit dial**) you can choose instead to have
-**kit number = scene number** (kit 1 → scene 1, kit 14 → scene 14), or to ignore the dial.
+**kit number = scene number** (kit 1 → scene 1, kit 17 → scene 17), or to ignore the dial.
 
 - The dial changes the kit **sound** too. To keep one sound while you flip through scenes, copy your favourite kit into a few
   neighbouring user kit slots on the module.
@@ -191,7 +202,7 @@ For testing: `Space` kick · `S` snare · `X` cross-stick · `Z` rim · `Q`/`W` 
 - **Colour shift.** Rotates every pad's colour.
 - **Render quality.** Drop to 75% or 50% if an older laptop struggles at projector resolution.
 - **Intensity / soft-hit boost.** Tune how strongly the visuals react to your dynamics.
-- **Music input.** Lets the Area 51 UFO and the Aero Dream ring react to music. See below.
+- **Music input.** Lets the Area 51 UFO and the rings in Aero Dream, Rock Fest ’95, Pixel Quest and Hellscape react to music. See below.
 - **MIDI input and channel.** By default it listens to every input on every channel. The TD-17 sends on channel 10.
 - **Pad mapping.** The defaults are the TD-17 factory note numbers. If you've changed notes on the module, or use a different kit,
   click **Learn** next to a pad and hit that pad on your kit. The status bar shows the note number and velocity of every incoming
@@ -233,7 +244,7 @@ The hi-hat pedal position (CC4) and cymbal chokes (polyphonic aftertouch) are re
 
 - In the Windows app, **F9** sends the window to the projector. In a browser, drag the window to the projector display before clicking **Start fullscreen**.
 - Both versions keep the screen awake while running.
-- Area 51, Aero Dream and Dance Floor are 3D. If they stutter on an older laptop, set **Render quality** to 75% or 50%.
+- Area 51, Aero Dream, Dance Floor, Rock Fest ’95, Pixel Quest and Hellscape are 3D. If they stutter on an older laptop, set **Render quality** to 75% or 50%.
 - Dark rooms look best. On a washed-out projector, try Synthwave, Equalizer or Lava Lamp, which have more solid colour.
 
 ## Credits
@@ -243,7 +254,7 @@ draw on the standard Moeller-style four-stroke approach (Full, Down, Tap, Up) an
 drags, doubles and buzz rolls. All sounds are synthesised, and every exercise is generated from the stickings in
 `js/coach/rudiments.js`.
 
-The Area 51, Aero Dream and Dance Floor scenes use [three.js](https://threejs.org) r159 (MIT licence, see `js/vendor/three.LICENSE`). Everything else, including the alien, the Aero world and the dancer, is drawn in code.
+The 3D scenes (Area 51, Aero Dream, Dance Floor, Rock Fest ’95, Pixel Quest and Hellscape) use [three.js](https://threejs.org) r159 (MIT licence, see `js/vendor/three.LICENSE`). Everything else, including the alien, the Aero world, the dancer, the festival, the pixel world, the pixel font and the underworld, is made in code. The three fly-through worlds share `js/scenes/flykit.js` (flight path, ring waveform and the drum-reactive prop shaders).
 
 ## Adding your own scene
 

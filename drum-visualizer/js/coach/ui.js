@@ -2,6 +2,8 @@
 (function (DV) {
   const C = DV.coach, E = C.engine, Dr = C.draw, U = DV.util;
   const KEY = 'drumvis.coach.v1';
+  // The coach can run in its own window ("⧉ Pop out"), e.g. on a second monitor next to the visuals.
+  C.windowMode = /[?&]coach=window\b/.test(location.search);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   // ---------------------------------------------------------------- Storage
@@ -24,6 +26,16 @@
   }
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const dayKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  // Another window may have practised since we loaded: pick up its progress and settings.
+  function reload() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') return;
+    Object.assign(set, s.set || {});
+    Object.assign(store, s);
+    store.set = set;
+    pushOpts();
+  }
   function pushOpts() {
     for (const k of ['click', 'gap', 'guide', 'countIn', 'tempoMode', 'ladderStep', 'ladderPass', 'difficulty', 'lat', 'clickVol', 'guideVol', 'handMode', 'padR', 'padL', 'freePad']) E.opts[k] = set[k];
   }
@@ -64,7 +76,10 @@
     <button data-tab="setup">Setup</button>
   </nav>
   <div class="co-midi" id="co-midi" title="MIDI status"><span class="dot"></span><span class="txt">MIDI</span><span class="co-hitdot" id="co-hitdot"></span></div>
-  <button class="co-close" id="co-close" title="Back to the visuals (Esc)">✕ <span>Visuals</span></button>
+  ${C.windowMode ? '' : '<button class="co-pop" id="co-pop" title="Open the coach in its own window, e.g. on another monitor">⧉ <span>Pop out</span></button>'}
+  ${C.windowMode
+    ? (window.opener ? '<button class="co-close" id="co-close" title="Put the coach back in the main window">⤓ <span>Dock</span></button>' : '<button class="co-close" id="co-close" title="Close this window">✕ <span>Close</span></button>')
+    : '<button class="co-close" id="co-close" title="Back to the visuals (Esc)">✕ <span>Visuals</span></button>'}
 </div>
 <div class="co-toast" id="co-toast"></div>
 <div class="co-body">
@@ -470,7 +485,7 @@
     const prac = tab === 'practice';
     switch (k) {
       case ' ': e.preventDefault(); if (e.repeat) break; if (E.state !== 'idle' && E.mode !== 'practice') E.stop(); else if (prac) play(); break;
-      case 'Escape': if (E.state !== 'idle') E.stop(); else C.close(); break;
+      case 'Escape': if (E.state !== 'idle') E.stop(); else if (!C.windowMode) C.close(); break;
       case 'ArrowUp': e.preventDefault(); if (prac) setTempo(E.bpm + (e.shiftKey ? 1 : 5)); break;
       case 'ArrowDown': e.preventDefault(); if (prac) setTempo(E.bpm - (e.shiftKey ? 1 : 5)); break;
       case 'ArrowRight': if (prac) nextRud(1); break;
@@ -990,6 +1005,7 @@
     root.addEventListener('mouseup', (e) => { const b = e.target.closest('button'); if (b) b.blur(); });
     root.querySelectorAll('.co-tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
     $('co-close').onclick = () => C.close();
+    if ($('co-pop')) $('co-pop').onclick = () => C.popOut && C.popOut();
     $('co-search').addEventListener('input', renderList);
     $('co-list').addEventListener('click', (e) => { const b = e.target.closest('[data-rid]'); if (b) selectRud(b.dataset.rid); });
     $('co-exs').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) setEx(+b.dataset.i); });
@@ -1087,6 +1103,10 @@
   // ---------------------------------------------------------------- Public
   C.open = function (t) {
     if (!root) build();
+    if (!open) {
+      reload();
+      if (rud) selectRud(rud.id, ex && ex.id);
+    }
     open = true;
     root.classList.remove('hidden');
     document.body.classList.add('coach-open');
