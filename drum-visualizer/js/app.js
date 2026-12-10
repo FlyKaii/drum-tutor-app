@@ -80,7 +80,7 @@
     st.pulse[ev.group] = Math.max(st.pulse[ev.group] || 0, ev.vel);
     st.padPulse[ev.pad] = Math.max(st.padPulse[ev.pad] || 0, ev.vel);
     st.energy = Math.min(1.2, st.energy + ev.vel * 0.12);
-    if (current && started) current.hit(ev, st);
+    if (current && started && !coachOpen()) current.hit(ev, st);
 
     // Auto-cycle: once the time is up, switch on the next crash (or give up waiting after 50% more time)
     if (settings.autoCycle > 0 && ev.group === 'cymbal' && sceneTime >= settings.autoCycle) nextScene(1);
@@ -137,7 +137,7 @@
 
     if (settings.autoCycle > 0 && sceneTime >= settings.autoCycle * 1.5) nextScene(1);
 
-    if (current) {
+    if (current && !coachOpen()) {
       resetCtx();
       current.update(dt, st);
       resetCtx();
@@ -396,6 +396,7 @@
     $('c-pin').onclick = togglePin;
     $('c-fs').onclick = fullscreen;
     $('c-menu').onclick = () => showMenu(!menuOpen());
+    $('c-coach').onclick = openCoach;
     document.addEventListener('fullscreenchange', syncControls);
     // Buttons shouldn't keep keyboard focus (Space would "click" them instead of playing the kick)
     document.querySelectorAll('#hud button').forEach((b) => b.addEventListener('mouseup', () => b.blur()));
@@ -432,7 +433,12 @@
   }
 
   window.addEventListener('keydown', (e) => {
-    if (!started) { if (e.key === 'Enter') start(false); return; }
+    if (coachOpen()) return; // the coach has its own keys
+    if (!started) {
+      if (e.key === 'Enter') start(false);
+      else if (e.key.toLowerCase() === 'k' && !e.ctrlKey && !e.metaKey && !e.altKey) openCoach();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) || '';
     if (menuOpen() && (tag === 'SELECT' || tag === 'INPUT')) { if (e.key === 'Escape') showMenu(false); return; }
@@ -456,8 +462,18 @@
       case 'b': toggleBlackout(); break;
       case 'c': shiftColour(); break;
       case 'a': cycleAuto(); break;
+      case 'k': openCoach(); break;
     }
   });
+
+  // ---------- Rudiment Coach (separate full-screen practice space) ----------
+  const coachOpen = () => !!(DV.coach && DV.coach.isOpen && DV.coach.isOpen());
+  function openCoach() {
+    if (!DV.coach || !DV.coach.open) return;
+    showMenu(false); showPicker(false);
+    DV.coach.open();
+  }
+  if (DV.coach) DV.coach.onClose = () => { last = performance.now(); if (started) wake(); };
 
   // ---------- Idle cursor / HUD ----------
   let idleTimer = 0, overHud = false;
@@ -505,8 +521,9 @@
   syncControls();
   $('btn-start-fs').onclick = () => start(true);
   $('btn-start').onclick = () => start(false);
+  $('btn-coach').onclick = openCoach;
   requestAnimationFrame(frame);
 
   // Handy for debugging from the console
-  DV.app = { setScene, settings, st, start, toggleDemo };
+  DV.app = { setScene, settings, st, start, toggleDemo, openCoach };
 })(window.DV);

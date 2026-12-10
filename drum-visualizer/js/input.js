@@ -78,7 +78,7 @@
       if (!d || d.length < 2 || d[0] >= 0xf0) return; // ignore clock / sysex / active sensing
       const type = d[0] & 0xf0, ch = d[0] & 0x0f;
       if (this.channel >= 0 && ch !== this.channel) return;
-      if (type === 0x90 && d[2] > 0) this.noteOn(d[1], d[2], 'midi');
+      if (type === 0x90 && d[2] > 0) this.noteOn(d[1], d[2], 'midi', e.timeStamp);
       else if (type === 0xb0 && d[1] === 4) this.hhOpen = 1 - d[2] / 127; // TD-17 hi-hat pedal position
       else if (type === 0xc0) this._prog.forEach((fn) => fn(d[1], ch)); // kit dial turned
       else if (type === 0xa0 && d[2] > 0) {
@@ -88,7 +88,7 @@
       }
     },
 
-    noteOn(note, rawVel, source) {
+    noteOn(note, rawVel, source, time) {
       if (this.learnPad) {
         // Move this note to the pad being learned.
         this.noteMap[note] = { pad: this.learnPad, zone: 'head' };
@@ -96,20 +96,23 @@
         const pad = this.learnPad;
         this.learnPad = null;
         this._raw.forEach((fn) => fn({ note, rawVel, pad, zone: 'head', learned: true }));
-        this.hit(pad, 'head', rawVel, note, source);
+        this.hit(pad, 'head', rawVel, note, source, time);
         return;
       }
       const m = this.noteMap[note];
       this._raw.forEach((fn) => fn({ note, rawVel, pad: m ? m.pad : null, zone: m ? m.zone : null }));
-      if (m) this.hit(m.pad, m.zone, rawVel, note, source);
+      if (m) this.hit(m.pad, m.zone, rawVel, note, source, time);
     },
 
     // Fire a hit directly (used by MIDI, keyboard and the demo groove).
-    hit(padId, zone, rawVel, note = null, source = 'midi') {
+    // `time` is the MIDI event's own timestamp when there is one: more precise than "now" for the coach's timing.
+    hit(padId, zone, rawVel, note = null, source = 'midi', time) {
       const pad = DV.PAD[padId];
       if (!pad) return;
       const v = U.clamp(Math.pow(U.clamp(rawVel / 127), this.curve) * this.sensitivity, 0.03, 1);
-      const ev = { pad: padId, group: pad.group, zone: zone || 'head', vel: v, raw: rawVel, note, source, time: performance.now() };
+      const now = performance.now();
+      const t = typeof time === 'number' && time > 0 && Math.abs(time - now) < 1000 ? time : now;
+      const ev = { pad: padId, group: pad.group, zone: zone || 'head', vel: v, raw: rawVel, note, source, time: t };
       this._hit.forEach((fn) => fn(ev));
     },
   });

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DrumVis — reactive visuals for your e-kit</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/coach.css">
 </head>
 <body>
   <canvas id="stage"></canvas>
@@ -22,6 +23,7 @@
       <button id="c-auto" title="Auto-cycle scenes, switching on a crash (A)">Auto: off</button>
       <button id="c-color" title="Shift the colour palette (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3" class="f"/><circle cx="12" cy="7.5" r="1.3" class="f"/><circle cx="16" cy="10" r="1.3" class="f"/></svg>Colours</button>
       <button id="c-demo" title="Built-in demo groove (D)"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" class="f"/></svg>Demo</button>
+      <button id="c-coach" title="Rudiment Coach: learn and practise rudiments with your kit (K)"><svg viewBox="0 0 24 24"><path d="M5 19l9-9M14 10l3-6M8 16l-3 3"/><circle cx="17" cy="17" r="3"/></svg>Coach</button>
       <button id="c-black" title="Fade to black and back (B)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" class="f"/></svg>Blackout</button>
       <span class="sep"></span>
       <button class="icon" id="c-pin" title="Keep this bar visible (H)"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button>
@@ -42,6 +44,9 @@
 
   <div id="blackout"></div>
 
+  <!-- Rudiment Coach: built by js/coach/ui.js -->
+  <div id="coach" class="hidden"></div>
+
   <!-- Start screen -->
   <div id="start" class="overlay">
     <div class="panel start-panel">
@@ -52,6 +57,8 @@
         <button id="btn-start-fs" class="primary">Start fullscreen</button>
         <button id="btn-start">Start in window</button>
       </div>
+      <button id="btn-coach" class="coach-entry"><span class="ic">🥁</span><span><b>Rudiment Coach</b>
+        <small>Learn the 40 rudiments, see how to use them on the kit, and play along. Your TD-17 grades every note.</small></span></button>
       <details class="keys">
         <summary>Controls</summary>
         <div class="grid2">
@@ -64,6 +71,7 @@
           <div><kbd>F</kbd> fullscreen</div>
           <div><kbd>M</kbd> / <kbd>Esc</kbd> menu &amp; settings</div>
           <div><kbd>H</kbd> pin / unpin control bar</div>
+          <div><kbd>K</kbd> Rudiment Coach</div>
           <div>TD-17 kit dial: change scene</div>
         </div>
         <p class="small">Everything works with the mouse too: move it to show the control bar, scroll over the visuals to change scene,
@@ -178,6 +186,11 @@
   <script src="js/scenes/area51.js"></script>
   <script src="js/scenes/aero.js"></script>
   <script src="js/scenes/dancer.js"></script>
+  <script src="js/coach/rudiments.js"></script>
+  <script src="js/coach/lessons.js"></script>
+  <script src="js/coach/engine.js"></script>
+  <script src="js/coach/draw.js"></script>
+  <script src="js/coach/ui.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

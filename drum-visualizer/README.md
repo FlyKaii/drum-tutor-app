@@ -15,8 +15,8 @@ It comes in two forms that run the same visuals:
 
 ### Get it
 
-- **Portable:** `DrumVis-Portable-1.4.0.exe` is a single file. Double-click to run, no install.
-- **Installer:** `DrumVis-Setup-1.4.0.exe` adds a Start menu and desktop shortcut.
+- **Portable:** `DrumVis-Portable-1.5.0.exe` is a single file. Double-click to run, no install.
+- **Installer:** `DrumVis-Setup-1.5.0.exe` adds a Start menu and desktop shortcut.
 
 Both are built automatically by GitHub Actions (`.github/workflows/drumvis-windows.yml`) on every change to this folder.
 Download them from the repository's **Actions** tab: open the latest *Build DrumVis for Windows* run and get the **DrumVis-Windows** artifact.
@@ -83,6 +83,67 @@ You can try either version without the kit: press **D** for a built-in demo groo
 Every scene also follows how hard and how often you're playing. Ghost notes give small reactions and accents give big ones.
 Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the scenes that use cymbal trails.
 
+## Rudiment Coach
+
+Press **K** (or the **🥁 Rudiment Coach** button on the start screen, or **Coach** in the control bar) to open a practice area
+that is separate from the visuals. It teaches all **40 PAS International Drum Rudiments** and grades you as you
+play along on the TD-17. Press **Esc** (twice, if something is playing) to go back to the visuals.
+
+![The Rudiment Coach](coach-preview.jpg)
+
+**Practice tab**
+
+- **All 40 rudiments**, grouped into rolls, diddles, flams and drags. Search by name or number. Each one has proper
+  notation (accents, flams, drags, buzz strokes, tuplets), the sticking, the counting (1 e & a / 1 trip let) and the
+  **stroke type of every note**: Full, Down, Tap or Up. Its info panel has *how to play it*, *common mistakes* and
+  *where you'll use it*.
+- **Ways to apply it on the kit.** Every rudiment comes with up to eight exercises:
+  the rudiment on its own, split across two drums, accents moved to the toms, a groove (right hand on the hi-hat,
+  left on the snare, backbeat on 2 and 4), a one-bar fill that travels around the toms after a bar of time,
+  accents on crash + bass drum, a linear hands-and-feet version, and the rudiment re-grouped into a new subdivision
+  (for example a paradiddle as 16th-note triplets).
+- **Play along.** After a count-in, every note scrolls towards the playhead in its own lane (left hand, right hand, or
+  one lane per drum for the kit exercises). Each hit is graded *perfect / good / early / late / miss*, with its
+  timing in milliseconds and a running accuracy ring and streak.
+- **Coach feedback** after every pass (about two bars). It tells you, in plain words, the one or two things to fix
+  first: rushing or dragging, uneven timing, one hand later than the other, wrong hand, wrong drum, accents that
+  don't stand out, loud notes after an accent (use a Down stroke), weak or crushed doubles, flat or open flams,
+  loud grace notes, and pad double-triggers.
+- **Listen** plays the exercise for you, panned left/right by hand. **Step mode** waits for each correct note, so you
+  can learn the sticking with no tempo at all.
+- **Tempo tools:** tap tempo, a **speed ladder** (+N BPM after every clean pass, down a step after a bad one), and a
+  **slow–fast–slow ramp**. Click on quarters, 8ths, triplets, 16ths or just 2 & 4, plus a **gap click** that drops out for
+  a bar or more to test your inner clock. **Lead R / Lead L** flips the sticking.
+- **Stick heights animation** shows both sticks moving through the exercise at the right heights (accent ~12″,
+  tap ~3″, grace ~1″).
+- **Hands-free start/stop:** hit Crash 2 (or the pad you pick in Setup) to start or stop without putting the sticks down.
+
+**Technique tab:** short lessons on grip and set-up, the four strokes (with an animated demo), rebound and the free
+stroke, stick heights, doubles, buzz rolls, flams, drags, how to practise (slow, accurate, relaxed, regular) and how to
+set the TD-17 up for practice.
+
+**Routines tab:** timed practice plans (*Daily mix, Foundations, Speed builder, Roll / Flam / Drag workout,
+Make it music*) of 10–30 minutes. Each rudiment starts automatically and switches lead hand halfway.
+
+**Progress tab:** practice streak, minutes per day for the last 14 days, and your best *clean* tempo (a pass at 90%+
+accuracy) for every rudiment against its goal tempo. Everything is stored on this computer only.
+
+**Setup tab (do this first):**
+
+1. **Calibrate.** Hit any pad along with 24 clicks. The coach measures the delay between hearing the click and your
+   hit arriving (audio output + MIDI) and corrects the grading for it.
+2. **Hands.** MIDI can't tell which stick hit a pad. Choose *Two pads: one per hand* (for example right hand on the
+   floor tom, left on the snare; or press *Learn R pad* / *Learn L pad* and hit the pads) and the coach checks your
+   sticking and measures flam spacing precisely. With *Any pad* it grades timing and dynamics only.
+3. **Grading:** Relaxed, Normal or Strict timing windows.
+
+Coach keys: `Space` play / stop, `L` listen, `W` step mode, `↑`/`↓` tempo ±5 (`Shift` ±1), `T` tap tempo,
+`←`/`→` rudiment, `[`/`]` exercise, `H` lead hand, `G` guide sound, `Esc` stop / back to the visuals.
+With no kit connected, `F` and `J` play left and right strokes (`Shift` for an accent) and `N` plays the bass drum.
+
+Tips for the TD-17 when practising: turn the module's metronome off (the coach has its own click), and if single
+strokes trigger twice, raise the pad's *Retrigger Cancel* or *Mask Time* setting.
+
 ## Controls
 
 | Key | Action |
@@ -96,6 +157,7 @@ Grabbing a cymbal to choke it (TD-17 aftertouch) cuts its effect short in the sc
 | `F` | Fullscreen |
 | `M` / `Esc` | Menu and settings |
 | `H` | Pin the control bar (by default it hides when the mouse is still) |
+| `K` | Open the Rudiment Coach |
 
 ### Mouse
 
@@ -175,6 +237,11 @@ The hi-hat pedal position (CC4) and cymbal chokes (polyphonic aftertouch) are re
 - Dark rooms look best. On a washed-out projector, try Synthwave, Equalizer or Lava Lamp, which have more solid colour.
 
 ## Credits
+
+The Rudiment Coach follows the Percussive Arts Society's 40 International Drum Rudiments. Its teaching notes
+draw on the standard Moeller-style four-stroke approach (Full, Down, Tap, Up) and common teaching practice for flams,
+drags, doubles and buzz rolls. All sounds are synthesised, and every exercise is generated from the stickings in
+`js/coach/rudiments.js`.
 
 The Area 51, Aero Dream and Dance Floor scenes use [three.js](https://threejs.org) r159 (MIT licence, see `js/vendor/three.LICENSE`). Everything else, including the alien, the Aero world and the dancer, is drawn in code.
 
