@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Runs the real Lights Out light-switching code against tests/fake_openrgb_server.py.
+    Builds on any OS (no Windows Forms needed): dotnet run -c Release
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenRGB.NET" Version="3.1.1" />
+    <Compile Include="..\..\src\LightsOut\AppStorage.cs" />
+    <Compile Include="..\..\src\LightsOut\LightController.cs" />
+    <Compile Include="..\..\src\LightsOut\OpenRgbConnection.cs" />
+  </ItemGroup>
+</Project>
