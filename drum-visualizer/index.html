@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DrumVis — reactive visuals for your e-kit</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/coach.css">
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Scene title that fades in when the scene changes -->
+  <div id="toast" aria-live="polite"><div id="toast-title"></div><div id="toast-desc"></div></div>
+
+  <!-- Control bar: shows when you move the mouse, hides itself when idle (pin it to keep it) -->
+  <div id="hud">
+    <div id="controls">
+      <button class="icon" id="c-prev" title="Previous scene (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="c-scene" class="scene-name" title="Pick a scene"><span id="c-scene-name">Scene</span><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="icon" id="c-next" title="Next scene (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="sep"></span>
+      <button id="c-auto" title="Auto-cycle scenes, switching on a crash (A)">Auto: off</button>
+      <button id="c-color" title="Shift the colour palette (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3" class="f"/><circle cx="12" cy="7.5" r="1.3" class="f"/><circle cx="16" cy="10" r="1.3" class="f"/></svg>Colours</button>
+      <button id="c-demo" title="Built-in demo groove (D)"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" class="f"/></svg>Demo</button>
+      <button id="c-coach" title="Rudiment Coach: learn and practise rudiments with your kit (K)"><svg viewBox="0 0 24 24"><path d="M5 19l9-9M14 10l3-6M8 16l-3 3"/><circle cx="17" cy="17" r="3"/></svg>Coach</button>
+      <button id="c-black" title="Fade to black and back (B)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" class="f"/></svg>Blackout</button>
+      <span class="sep"></span>
+      <button class="icon" id="c-pin" title="Keep this bar visible (H)"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button>
+      <button class="icon" id="c-fs" title="Fullscreen (F · double-click)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button class="icon" id="c-menu" title="Settings (M · right-click)"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+    </div>
+    <div id="statusbar">
+      <div id="midi-status"><span class="dot"></span><span id="midi-text">MIDI: starting…</span></div>
+      <button id="audio-status" class="hidden" title="Music input — click for settings"><span class="note">♪</span><span class="mini"><span id="audio-mini"></span></span></button>
+      <div id="pad-monitor" title="Click a pad to trigger it"></div>
+      <div id="last-hit">—</div>
+      <div id="hint">Scroll = change scene · Right-click = settings · Double-click = fullscreen</div>
+    </div>
+  </div>
+
+  <!-- Scene picker popup -->
+  <div id="scene-picker" class="hidden"><div id="picker-grid" class="scene-grid"></div></div>
+
+  <div id="blackout"></div>
+
+  <!-- Rudiment Coach: built by js/coach/ui.js -->
+  <div id="coach" class="hidden"></div>
+
+  <!-- Start screen -->
+  <div id="start" class="overlay">
+    <div class="panel start-panel">
+      <h1>Drum<span>Vis</span></h1>
+      <p class="lead">Reactive wall visuals for your Roland TD-17 (or any MIDI kit).</p>
+      <div id="start-midi" class="midi-box">Looking for MIDI devices…</div>
+      <div class="row">
+        <button id="btn-start-fs" class="primary">Start fullscreen</button>
+        <button id="btn-start">Start in window</button>
+      </div>
+      <button id="btn-coach" class="coach-entry"><span class="ic">🥁</span><span><b>Rudiment Coach</b>
+        <small>Learn the 40 rudiments, see how to use them on the kit, and play along. Your TD-17 grades every note.</small></span></button>
+      <details class="keys">
+        <summary>Controls</summary>
+        <div class="grid2">
+          <div><kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> <kbd>[</kbd> <kbd>]</kbd> <kbd>;</kbd> <kbd>'</kbd> <kbd>\</kbd> pick scene</div>
+          <div><kbd>←</kbd> <kbd>→</kbd> previous / next scene</div>
+          <div><kbd>A</kbd> auto-cycle (changes on a crash)</div>
+          <div><kbd>C</kbd> shift colour palette</div>
+          <div><kbd>B</kbd> blackout</div>
+          <div><kbd>D</kbd> demo groove (no kit needed)</div>
+          <div><kbd>F</kbd> fullscreen</div>
+          <div><kbd>M</kbd> / <kbd>Esc</kbd> menu &amp; settings</div>
+          <div><kbd>H</kbd> pin / unpin control bar</div>
+          <div><kbd>K</kbd> Rudiment Coach</div>
+          <div>TD-17 kit dial: change scene</div>
+        </div>
+        <p class="small">Everything works with the mouse too: move it to show the control bar, scroll over the visuals to change scene,
+          right-click for settings, double-click for fullscreen.</p>
+        <p class="small">Keyboard drums for testing: <kbd>Space</kbd> kick · <kbd>S</kbd> snare · <kbd>X</kbd> cross-stick ·
+          <kbd>Q</kbd>/<kbd>W</kbd> hi-hat closed/open · <kbd>P</kbd> hat pedal · <kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd> toms ·
+          <kbd>Y</kbd> <kbd>U</kbd> crashes · <kbd>I</kbd> ride · <kbd>O</kbd> ride bell · <kbd>L</kbd> aux</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- Menu / settings -->
+  <div id="menu" class="overlay hidden">
+    <div class="panel menu-panel">
+      <div class="menu-head">
+        <h2>Drum<span>Vis</span></h2>
+        <button id="btn-close" class="ghost" title="Close (Esc)">✕</button>
+      </div>
+
+      <section>
+        <h3>Scenes</h3>
+        <div id="scene-list" class="scene-grid"></div>
+      </section>
+
+      <section class="cols">
+        <div>
+          <h3>Show</h3>
+          <label>Auto-cycle
+            <select id="set-auto">
+              <option value="0">Off</option>
+              <option value="20">Every ~20 s</option>
+              <option value="45">Every ~45 s</option>
+              <option value="90">Every ~90 s</option>
+              <option value="180">Every ~3 min</option>
+            </select>
+          </label>
+          <p class="small">Waits for your next crash before switching, so changes land on the beat.</p>
+          <label class="check"><input type="checkbox" id="set-shuffle"> Shuffle order</label>
+          <label>Colour shift <input type="range" id="set-hue" min="0" max="359" step="1"></label>
+          <label>Render quality
+            <select id="set-quality">
+              <option value="1">100% (sharpest)</option>
+              <option value="0.75">75%</option>
+              <option value="0.5">50% (fastest)</option>
+            </select>
+          </label>
+          <h3>Music input</h3>
+          <label>Listen to
+            <select id="set-audio">
+              <option value="off">Nothing (off)</option>
+              <option value="system">This PC’s sound (music you’re playing)</option>
+            </select>
+          </label>
+          <label>Music sensitivity <input type="range" id="set-again" min="0.3" max="4" step="0.1"></label>
+          <div class="meter" title="Music level"><div id="audio-meter"></div></div>
+          <p class="small" id="audio-msg">The Area 51 UFO’s lights and tractor beam follow the music.</p>
+        </div>
+        <div>
+          <h3>Response</h3>
+          <label>Intensity <input type="range" id="set-sens" min="0.5" max="2" step="0.05"></label>
+          <label>Soft-hit boost <input type="range" id="set-curve" min="0.35" max="1.2" step="0.05"></label>
+          <p class="small">Slide left to make ghost notes and light playing more visible.</p>
+          <h3>MIDI</h3>
+          <label>Input
+            <select id="set-input"><option value="all">All inputs</option></select>
+          </label>
+          <label>Channel
+            <select id="set-channel"><option value="-1">Omni (any)</option></select>
+          </label>
+          <label>TD-17 kit dial
+            <select id="set-dial">
+              <option value="step">Turn = next / previous scene</option>
+              <option value="absolute">Kit number = scene number</option>
+              <option value="off">Ignore the dial</option>
+            </select>
+          </label>
+          <p class="small">Turning the dial changes the kit sound too. Copy your favourite kit into a few neighbouring slots to keep the same sound.</p>
+          <div class="row">
+            <button id="btn-demo">Demo groove: off</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3>Pad mapping <span class="small">— hit <em>Learn</em>, then strike the pad on your kit</span></h3>
+        <div id="map-table"></div>
+        <div class="row">
+          <button id="btn-map-reset">Reset to TD-17 defaults</button>
+          <span id="map-msg" class="small"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/util.js"></script>
+  <script src="js/kit.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/scenes/rings.js"></script>
+  <script src="js/scenes/hyperspace.js"></script>
+  <script src="js/scenes/equalizer.js"></script>
+  <script src="js/scenes/fireworks.js"></script>
+  <script src="js/scenes/kaleidoscope.js"></script>
+  <script src="js/scenes/synthwave.js"></script>
+  <script src="js/scenes/tunnel.js"></script>
+  <script src="js/scenes/lava.js"></script>
+  <script src="js/scenes/orbit.js"></script>
+  <script src="js/scenes/inferno.js"></script>
+  <script src="js/scenes/anime.js"></script>
+  <script src="js/scenes/area51.js"></script>
+  <script src="js/scenes/aero.js"></script>
+  <script src="js/scenes/dancer.js"></script>
+  <script src="js/scenes/flykit.js"></script>
+  <script src="js/scenes/rockfest.js"></script>
+  <script src="js/scenes/pixelquest.js"></script>
+  <script src="js/scenes/hellscape.js"></script>
+  <script src="js/coach/rudiments.js"></script>
+  <script src="js/coach/lessons.js"></script>
+  <script src="js/coach/engine.js"></script>
+  <script src="js/coach/draw.js"></script>
+  <script src="js/coach/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
