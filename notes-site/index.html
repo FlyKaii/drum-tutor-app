@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tangerine Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <button class="brand-logo" data-action="go" data-view="home" aria-label="Home">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="24" class="logo-bg"/>
+            <path d="M27.5 11.2a13.2 13.2 0 1 0 0 25.6a10.4 13.4 0 0 1 0-25.6z" class="logo-moon"/>
+          </svg>
+        </button>
+        <div class="brand-text">
+          <strong id="brand-workspace">Tangerine</strong>
+          <small id="brand-name">Your Name</small>
+        </div>
+        <button class="brand-switch" data-action="brand-menu" aria-label="Workspace menu">
+          <i data-icon="chevUp"></i><i data-icon="chevDown"></i>
+        </button>
+      </div>
+
+      <div class="side-scroll">
+        <nav class="nav">
+          <button class="create-btn" data-action="new-note">
+            <i data-icon="plusCircle"></i><span>Create Note</span><kbd class="kbd" data-kbd="N"></kbd>
+          </button>
+          <button class="nav-btn" data-action="go" data-view="home"><i data-icon="home"></i><span>My Notes</span></button>
+          <button class="nav-btn" data-action="go" data-view="search"><i data-icon="search"></i><span>Search</span><kbd class="kbd" data-kbd="S"></kbd></button>
+          <button class="nav-btn" data-action="go" data-view="passwords"><i data-icon="key"></i><span>Passwords</span><kbd class="kbd" data-kbd="P"></kbd></button>
+          <button class="nav-btn" data-action="go" data-view="documents"><i data-icon="grid"></i><span>Documents</span></button>
+          <button class="nav-btn" data-action="go" data-view="archives"><i data-icon="archive"></i><span>Archives</span><kbd class="kbd" data-kbd="R"></kbd></button>
+        </nav>
+
+        <div class="side-divider"></div>
+
+        <div class="folders-block" id="folders-block">
+          <div class="folders-head">
+            <button class="folders-toggle" data-action="toggle-folders"><i data-icon="folder"></i><span>Folders</span></button>
+            <button class="icon-btn sm" data-action="new-folder" title="New folder"><i data-icon="plus"></i></button>
+            <button class="icon-btn sm chev" data-action="toggle-folders" title="Collapse"><i data-icon="chevUp"></i></button>
+          </div>
+          <div class="folder-list-wrap">
+            <div class="folder-list" id="folder-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-divider"></div>
+      <nav class="nav nav-bottom">
+        <button class="nav-btn" data-action="go" data-view="help"><i data-icon="help"></i><span>Help</span></button>
+        <button class="nav-btn" data-action="go" data-view="settings"><i data-icon="settings"></i><span>Settings</span></button>
+      </nav>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <main class="main">
+      <div class="mobile-top">
+        <button class="icon-btn" data-action="mobile-menu" aria-label="Menu"><i data-icon="menu"></i></button>
+        <strong>Tangerine</strong>
+        <button class="icon-btn" data-action="new-note" aria-label="New note"><i data-icon="plus"></i></button>
+      </div>
+      <div class="view" id="view"></div>
+    </main>
+  </div>
+  <div class="scrim" data-action="mobile-menu"></div>
+
+  <!-- ============ NOTE EDITOR ============ -->
+  <div class="overlay" id="editor-overlay" aria-hidden="true">
+    <div class="editor" id="editor" role="dialog" aria-modal="true" aria-label="Note editor">
+      <div class="ed-head">
+        <div class="ed-bar">
+          <div class="traffic">
+            <button class="tl red" data-action="close-editor" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></button>
+            <span class="tl yellow"></span><span class="tl green"></span>
+          </div>
+          <div class="ed-bar-mid">
+            <label class="select-wrap">
+              <i data-icon="folder"></i>
+              <select id="ed-folder" aria-label="Folder"></select>
+              <i data-icon="chevDown"></i>
+            </label>
+            <div class="ed-colors" id="ed-colors"></div>
+          </div>
+          <div class="ed-bar-right">
+            <span class="ed-status" id="ed-status">Saved</span>
+            <button class="icon-btn" data-action="ed-archive" id="ed-archive" title="Archive note"><i data-icon="archive"></i></button>
+            <button class="icon-btn" data-action="ed-delete" title="Delete note"><i data-icon="trash"></i></button>
+            <button class="icon-btn" data-action="close-editor" title="Close (Esc)"><i data-icon="x"></i></button>
+          </div>
+        </div>
+        <div class="ed-archived" id="ed-archived">This note is archived. <button data-action="ed-archive">Move back to notes</button></div>
+        <input class="ed-title" id="ed-title" placeholder="Untitled note" maxlength="140" autocomplete="off">
+      </div>
+      <div class="ed-toolbar" id="ed-toolbar">
+        <button class="tb" data-action="ed-cmd" data-cmd="bold" title="Bold"><i data-icon="bold"></i></button>
+        <button class="tb" data-action="ed-cmd" data-cmd="italic" title="Italic"><i data-icon="italic"></i></button>
+        <button class="tb" data-action="ed-cmd" data-cmd="underline" title="Underline"><i data-icon="underline"></i></button>
+        <button class="tb" data-action="ed-cmd" data-cmd="strikeThrough" title="Strikethrough"><i data-icon="strike"></i></button>
+        <span class="tb-sep"></span>
+        <button class="tb" data-action="ed-cmd" data-cmd="heading" title="Heading"><i data-icon="heading"></i></button>
+        <button class="tb" data-action="ed-cmd" data-cmd="insertUnorderedList" title="Bullet list"><i data-icon="list"></i></button>
+        <span class="tb-sep"></span>
+        <button class="tb tb-label" data-action="ed-pw" title="Save highlighted text as a password"><i data-icon="key"></i><span>Password</span></button>
+        <button class="tb tb-label" data-action="ed-link" title="Link a document or app"><i data-icon="link"></i><span>Link file</span></button>
+      </div>
+      <div class="ed-body" id="ed-body" contenteditable="true" spellcheck="false"
+           data-placeholder="Start writing. Highlight any text and press the key button to save it as a password."></div>
+      <div class="ed-foot" id="ed-foot"></div>
+    </div>
+  </div>
+
+  <!-- Floating toolbar for highlighted text -->
+  <div class="sel-tb" id="sel-tb">
+    <button data-action="ed-cmd" data-cmd="bold" title="Bold"><i data-icon="bold"></i></button>
+    <button data-action="ed-cmd" data-cmd="italic" title="Italic"><i data-icon="italic"></i></button>
+    <button data-action="ed-cmd" data-cmd="underline" title="Underline"><i data-icon="underline"></i></button>
+    <span class="sel-sep"></span>
+    <button class="sel-key" data-action="ed-pw" title="Save as password"><i data-icon="key"></i><span>Save password</span></button>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+  <script src="app.js"></script>
+</body>
+</html>
