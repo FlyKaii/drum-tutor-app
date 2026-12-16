@@ -127,6 +127,26 @@
     <button class="sel-key" data-action="ed-pw" title="Save as password"><i data-icon="key"></i><span>Save password</span></button>
   </div>
 
+  <!-- Lock screen (only used when a master password is set) -->
+  <div class="lock" id="lock" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <div class="mac sm" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+      <div class="mac-bar"><div class="traffic"><span class="tl red"></span><span class="tl yellow"></span><span class="tl green"></span></div></div>
+      <div class="mac-body center">
+        <div class="app-icon"><i data-icon="lock"></i></div>
+        <h3 id="lock-title">Tangerine is locked</h3>
+        <p class="mac-text">Enter your master password to open your notes.</p>
+        <form id="lock-form" class="lock-form" autocomplete="off">
+          <input type="password" id="lock-pw" class="input" placeholder="Master password" autocomplete="current-password" aria-label="Master password">
+          <button class="mbtn primary" id="lock-btn" type="submit">Unlock</button>
+        </form>
+        <p class="lock-err" id="lock-err"></p>
+        <p class="hint lock-hint" id="lock-hint"></p>
+        <button class="lock-forgot" id="lock-forgot" type="button">Forgot it?</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toasts" id="toasts"></div>
   <input type="file" id="import-file" accept="application/json,.json" hidden>
 

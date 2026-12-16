@@ -157,7 +157,7 @@ const STORE_KEY = 'tangerine-notes:v1';
 let storageOk = true;
 
 function defaultSettings() {
-  return { name: 'Your Name', workspace: 'Tangerine', uiFont: 'nunito', noteFont: 'patrick', noteSize: 17, accent: 'tangerine', blurPw: false, reduceMotion: false };
+  return { name: 'Your Name', workspace: 'Tangerine', uiFont: 'nunito', noteFont: 'patrick', noteSize: 17, accent: 'tangerine', blurPw: false, reduceMotion: false, autoLock: 15 };
 }
 function seedState() {
   const now = Date.now(), min = 60e3, h = 60 * min, d = 24 * h;
@@ -199,19 +199,64 @@ function migrate(s) {
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return migrate(JSON.parse(raw));
+    if (raw) { const d = JSON.parse(raw); if (d && d.enc !== 1) return migrate(d); }
   } catch (e) { storageOk = false; }
   return null;
 }
+
+/* ----- master password: AES-256-GCM, key from PBKDF2-SHA256 ----- */
+const cryptoOk = !!(window.crypto && crypto.subtle && window.isSecureContext !== false);
+const KDF_ITER = 310000;
+const vault = { key: null, salt: null, iter: KDF_ITER, hint: '', locked: false };
+const te = new TextEncoder(), td = new TextDecoder();
+function b64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+async function deriveKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function buildEnvelope(json) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, vault.key, te.encode(json));
+  const st = state && state.settings ? state.settings : {};
+  return { enc: 1, v: 1, kdf: 'PBKDF2-SHA256', iter: vault.iter, salt: b64(vault.salt), iv: b64(iv), ct: b64(ct), hint: vault.hint || '',
+    look: { accent: st.accent, uiFont: st.uiFont, workspace: st.workspace } };
+}
+/* Throws if the password is wrong (AES-GCM refuses to decrypt). */
+async function openEnvelope(env, pw) {
+  const salt = unb64(env.salt);
+  const key = await deriveKey(pw, salt, env.iter || KDF_ITER);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.ct));
+  return { data: JSON.parse(td.decode(pt)), key, salt, iter: env.iter || KDF_ITER };
+}
+function readEnvelope() {
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return d && d.enc === 1 ? d : null; } catch (e) { return null; }
+}
+
+let writeChain = Promise.resolve();
 function persist() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); storageOk = true; } catch (e) { storageOk = false; }
+  if (!state || vault.locked) return writeChain;
+  const json = JSON.stringify(state);
+  const key = vault.key;
+  writeChain = writeChain.then(async () => {
+    const out = key ? JSON.stringify(await buildEnvelope(json)) : json;
+    localStorage.setItem(STORE_KEY, out);
+    storageOk = true;
+  }).catch(() => { storageOk = false; });
+  return writeChain;
 }
 let saveTimer = null;
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 120); }
 window.addEventListener('beforeunload', persist);
 window.addEventListener('pagehide', persist);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 
-let state = loadState() || seedState();
+let state = null;
 const ui = { view: 'home', folderId: null, search: '', pwQuery: '', pwFilter: 'all', docFilter: 'all', docQuery: '', revealed: new Set(), flashPw: null };
 const trash = new Map(); // passwords removed this session (so undo can bring them back)
 
@@ -656,6 +701,8 @@ function viewSettings() {
       </div>
     </div>
 
+    ${masterCardHtml()}
+
     <div class="set-card">
       <h2>Interface font</h2><p>Bubbly and bouncy, but still easy to read. Used for menus, buttons and headings.</p>
       <div class="font-grid">${UI_FONTS.map(f => { loadFont(f); return `
@@ -693,7 +740,7 @@ function viewSettings() {
     </div>
 
     <div class="set-card">
-      <h2>Your data</h2><p>Everything lives in this browser on this computer${storageOk ? '' : ' (storage is currently unavailable, so changes won\u2019t survive a reload)'}. Back it up now and then. Backups include your passwords in plain text, so keep the file somewhere safe.</p>
+      <h2>Your data</h2><p>Everything lives in this browser on this computer${storageOk ? '' : ' (storage is currently unavailable, so changes won\u2019t survive a reload)'}. Back it up now and then. ${vault.key ? 'Backups are encrypted with your master password, so you\u2019ll need it to restore one.' : 'Backups include your passwords in plain text, so keep the file somewhere safe, or turn on a master password to encrypt them.'}</p>
       <div class="btn-row">
         <button class="btn ghost" data-action="export">${icon('download')}Download backup</button>
         <button class="btn ghost" data-action="import">${icon('upload')}Restore from backup</button>
@@ -701,6 +748,27 @@ function viewSettings() {
       </div>
     </div>
   </div>`;
+}
+
+function masterCardHtml() {
+  const on = !!vault.key;
+  const mins = [[0, 'Never'], [1, 'After 1 minute'], [5, 'After 5 minutes'], [15, 'After 15 minutes'], [30, 'After 30 minutes'], [60, 'After 1 hour']];
+  return `<div class="set-card">
+      <div class="set-title"><h2>Master password</h2><span class="tag ${on ? 'note' : ''}">${on ? 'On' : 'Off'}</span></div>
+      <p>${on
+        ? 'Your notes, passwords and document links are encrypted on this computer (AES-256). Tangerine asks for your master password every time it opens.'
+        : 'Lock Tangerine with a master password. Everything is encrypted on this computer (AES-256), so nobody can read your notes or passwords without it.'}</p>
+      ${!cryptoOk ? '<p class="hint">This browser can\u2019t encrypt here. Open index.html straight from your computer in Chrome, Edge, Firefox or Safari.</p>'
+      : on ? `
+        <div class="set-row"><div class="sr-text"><strong>Lock automatically</strong><small>When you haven\u2019t used Tangerine for a while</small></div>
+          <select class="input select" data-setting="autoLock">${mins.map(([v, l]) => `<option value="${v}" ${Number(state.settings.autoLock) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="btn-row">
+          <button class="btn primary" data-action="lock-now">${icon('lock')}Lock now</button>
+          <button class="btn ghost" data-action="change-master">${icon('key')}Change password</button>
+          <button class="btn ghost" data-action="remove-master">${icon('unlink')}Turn off</button>
+        </div>`
+      : `<div class="btn-row"><button class="btn primary" data-action="set-master">${icon('lock')}Set a master password</button></div>`}
+    </div>`;
 }
 
 /* ----- Help ----- */
@@ -714,8 +782,8 @@ function viewHelp() {
     ['grid', 'Documents portal', 'Add files with a title and their location on your computer. Excel, Word and PowerPoint open straight in their app. To copy a location: on Windows, Shift + right-click the file and choose <b>Copy as path</b>. On a Mac, right-click, hold Option and choose <b>Copy as Pathname</b>.'],
     ['folderOpen', 'Open in app or open location', 'Clicking a file asks how to open it. Tick <b>Always do this</b> to skip the question next time; you can undo that in Settings or from the tile menu. \u201cOpen file location\u201d opens the folder and copies its path, so you can paste it into File Explorer or Finder.'],
     ['palette', 'Folders & colours', 'Make folders with the + next to Folders. Pick any colour, including a custom one. Notes take a soft tint of their folder colour unless you choose a card colour in the note.'],
-    ['keyboard', 'Shortcuts', `${k('N')} new note &nbsp; ${k('S')} search &nbsp; ${k('P')} passwords &nbsp; ${k('R')} archives &nbsp; <kbd class="kbd">Esc</kbd> close`],
-    ['shield', 'Privacy', 'Notes, passwords and links are stored only in this browser on this computer. Nothing is uploaded. Download a backup from Settings now and then, and keep it somewhere safe.'],
+    ['keyboard', 'Shortcuts', `${k('N')} new note &nbsp; ${k('S')} search &nbsp; ${k('P')} passwords &nbsp; ${k('R')} archives &nbsp; ${k('L')} lock &nbsp; <kbd class="kbd">Esc</kbd> close`],
+    ['shield', 'Privacy & master password', 'Notes, passwords and links are stored only in this browser on this computer. Nothing is uploaded. Turn on a master password in Settings to encrypt everything; there is no way to recover it if you forget it, so download a backup first.'],
   ];
   return `<div class="page-head"><div><h1>Help</h1><p class="sub">A quick tour of everything Tangerine can do.</p></div></div>
     <div class="help-grid">${cards.map(([ic, t, p], i) => `<div class="help-card" style="--i:${i}"><div class="hc-ico">${icon(ic)}</div><h3>${t}</h3><p>${p}</p></div>`).join('')}</div>`;
@@ -1569,7 +1637,9 @@ const actions = {
   'brand-menu': el => openMenu(el, `<div class="menu-head">${esc(state.settings.workspace)}</div>
       <button data-m="profile">${icon('user')}Edit profile</button>
       <button data-m="export">${icon('download')}Download backup</button>
-      <button data-m="import">${icon('upload')}Restore from backup</button>`, a => {
+      <button data-m="import">${icon('upload')}Restore from backup</button>
+      ${vault.key ? `<hr><button data-m="lock">${icon('lock')}Lock now</button>` : ''}`, a => {
+    if (a === 'lock') lockApp();
     if (a === 'profile') go('settings');
     if (a === 'export') exportData();
     if (a === 'import') $('#import-file').click();
@@ -1652,10 +1722,15 @@ const actions = {
   'reset-pref': el => { delete state.openPrefs[el.dataset.key]; save(); render(false); },
   'reset-all-prefs': () => { state.openPrefs = {}; save(); render(false); toast('Every file will ask again', { ico: 'refresh' }); },
   export: () => exportData(),
+  'set-master': () => masterModal('set'),
+  'change-master': () => masterModal('change'),
+  'remove-master': () => masterModal('remove'),
+  'lock-now': () => lockApp(),
   import: () => $('#import-file').click(),
   'reset-all': async () => {
-    const ok = await confirmBox({ title: 'Erase everything?', message: 'All notes, folders, passwords and document links in this browser will be deleted and the sample notes put back. Download a backup first if you might want them.', ok: 'Erase everything' });
+    const ok = await confirmBox({ title: 'Erase everything?', message: `All notes, folders, passwords and document links in this browser will be deleted and the sample notes put back${vault.key ? ', and the master password is removed' : ''}. Download a backup first if you might want them.`, ok: 'Erase everything' });
     if (!ok) return;
+    vault.key = null; vault.salt = null; vault.hint = '';
     state = seedState(); trash.clear(); persist(); applySettings(); go('home');
     toast('Fresh start');
   },
@@ -1681,27 +1756,33 @@ $('#view').addEventListener('input', e => {
   if (!key) return;
   if (t.type === 'checkbox') state.settings[key] = t.checked;
   else if (t.type === 'range') { state.settings[key] = Number(t.value); const sv = $('#size-val'); if (sv) sv.textContent = t.value + 'px'; }
-  else state.settings[key] = t.value;
+  else state.settings[key] = key === 'autoLock' ? Number(t.value) : t.value;
   save(); applySettings();
 });
 
 /* ----- export / import ----- */
-function exportData() {
-  persist();
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+async function exportData() {
+  await persist();
+  const text = vault.key ? JSON.stringify(await buildEnvelope(JSON.stringify(state))) : JSON.stringify(state, null, 2);
+  const blob = new Blob([text], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `tangerine-notes-backup-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('Backup downloaded', { ico: 'download' });
+  toast(vault.key ? 'Encrypted backup downloaded. You\u2019ll need your master password to restore it.' : 'Backup downloaded', { ico: 'download', ms: 5000 });
 }
 $('#import-file').addEventListener('change', async e => {
   const f = e.target.files[0];
   e.target.value = '';
   if (!f) return;
   try {
-    const data = JSON.parse(await f.text());
+    let data = JSON.parse(await f.text());
+    if (data && data.enc === 1) {
+      const pw = await askPassword('Encrypted backup', 'Enter the master password this backup was made with.');
+      if (pw == null) return;
+      try { data = (await openEnvelope(data, pw)).data; } catch (err) { toast('That password doesn\u2019t open this backup', { ico: 'lock' }); return; }
+    }
     if (!data || !Array.isArray(data.notes) || !Array.isArray(data.folders)) throw new Error('bad');
     const ok = await confirmBox({ title: 'Restore this backup?', message: `It has ${plural(data.notes.length, 'note')}, ${plural(data.folders.length, 'folder')} and ${plural((data.passwords || []).length, 'password')}. Everything currently here will be replaced.`, ok: 'Restore', danger: false, ico: 'upload' });
     if (!ok) return;
@@ -1767,6 +1848,7 @@ $('#import-file').addEventListener('change', async e => {
 
 /* ----- keyboard ----- */
 document.addEventListener('keydown', e => {
+  if (vault.locked && !modalStack.length) return;
   if (e.key === 'Escape') {
     if (closeMenu()) return;
     if (modalStack.length) { modalStack[modalStack.length - 1].close(); return; }
@@ -1779,14 +1861,193 @@ document.addEventListener('keydown', e => {
     const editing = e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]');
     if (isMac && editing) return; // Option+letter types special characters on a Mac
     const map = { KeyN: () => newNote(), KeyS: () => go('search'), KeyP: () => go('passwords'), KeyR: () => go('archives') };
+    if (vault.key) map.KeyL = () => lockApp();
     if (map[e.code]) { e.preventDefault(); map[e.code](); }
   }
 });
 
+/* =========================================================
+   Master password: dialogs, lock screen, auto-lock
+   ========================================================= */
+function strength(pw) {
+  if (pw.length < 8) return 0;
+  let s = 1;
+  if (pw.length >= 12) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
+  return s;
+}
+const STRENGTH = ['Too short (8+ characters)', 'Weak', 'Okay', 'Good', 'Strong'];
+function askPassword(title, message) {
+  return new Promise(res => {
+    const m = openModal(`${macBar('')}<div class="mac-body center">
+      <div class="app-icon">${icon('lock')}</div><h3>${esc(title)}</h3><p class="mac-text">${esc(message)}</p>
+      <label class="field"><span>Password</span><input type="password" id="ap-pw" autocomplete="current-password" autofocus></label>
+      <div class="mac-actions"><button class="mbtn" data-close>Cancel</button><button class="mbtn primary" id="ap-ok">Continue</button></div></div>`,
+      { cls: 'sm', onClose: v => res(typeof v === 'string' ? v : null) });
+    const go2 = () => { const v = $('#ap-pw', m.win).value; if (!v) { m.shake(); return; } m.close(v); };
+    $('#ap-ok', m.win).addEventListener('click', go2);
+    onEnter([$('#ap-pw', m.win)], go2);
+  });
+}
+async function checkMaster(pw) {
+  await persist();
+  const env = readEnvelope();
+  if (!env) return false;
+  try { await openEnvelope(env, pw); return true; } catch (e) { return false; }
+}
+function masterModal(mode) {
+  if (!cryptoOk) { toast('This browser can\u2019t encrypt here', { ico: 'info' }); return; }
+  const needCurrent = mode !== 'set', needNew = mode !== 'remove';
+  const titles = { set: 'Set a master password', change: 'Change master password', remove: 'Turn off master password' };
+  const m = openModal(`${macBar('Master Password')}
+    <div class="mac-body">
+      <div style="text-align:center"><div class="app-icon">${icon(mode === 'remove' ? 'unlink' : 'lock')}</div><h3>${titles[mode]}</h3>
+      <p class="mac-text">${mode === 'set' ? 'Everything in Tangerine gets encrypted with this password.' : mode === 'change' ? 'Your data is re-encrypted with the new password.' : 'Your notes will be stored unencrypted in this browser again.'}</p></div>
+      ${needCurrent ? `<label class="field"><span>Current password</span><input type="password" id="mm-cur" autocomplete="current-password" autofocus></label>` : ''}
+      ${needNew ? `
+        <label class="field"><span>New password</span><input type="password" id="mm-new" autocomplete="new-password" ${needCurrent ? '' : 'autofocus'}></label>
+        <div class="meter" id="mm-meter" data-s="0"><i></i><i></i><i></i><i></i><small>${STRENGTH[0]}</small></div>
+        <label class="field"><span>Type it again</span><input type="password" id="mm-again" autocomplete="new-password"></label>
+        <label class="field"><span>Hint <em>optional, shown on the lock screen</em></span><input id="mm-hint" maxlength="80" autocomplete="off" value="${esc(mode === 'change' ? vault.hint : '')}"></label>
+        <div class="warn">${icon('info')}<span><b>There\u2019s no way to recover this password.</b> If you forget it, your notes and passwords can\u2019t be opened. ${mode === 'set' ? 'Download a backup first if you like.' : ''}</span></div>` : ''}
+      <p class="hint" id="mm-err" style="color:#D33F27;min-height:1.2em"></p>
+      <div class="mac-actions"><span class="spacer"></span><button class="mbtn" data-close>Cancel</button><button class="mbtn ${mode === 'remove' ? 'danger' : 'primary'}" id="mm-ok">${mode === 'set' ? 'Turn on' : mode === 'change' ? 'Change password' : 'Turn off'}</button></div>
+    </div>`, { cls: 'md' });
+  const err = t => { $('#mm-err', m.win).textContent = t; m.shake(); };
+  $$('input', m.win).forEach(i => i.addEventListener('input', () => { $('#mm-err', m.win).textContent = ''; }));
+  if (needNew) $('#mm-new', m.win).addEventListener('input', e => {
+    const sc = strength(e.target.value);
+    const meter = $('#mm-meter', m.win);
+    meter.dataset.s = sc; $('small', meter).textContent = STRENGTH[sc];
+  });
+  let busy = false;
+  const submit = async () => {
+    if (busy) return;
+    const cur = needCurrent ? $('#mm-cur', m.win).value : '';
+    const nw = needNew ? $('#mm-new', m.win).value : '';
+    if (needCurrent && !cur) return err('Enter your current password.');
+    if (needNew) {
+      if (nw.length < 8) return err('Use at least 8 characters.');
+      if (nw !== $('#mm-again', m.win).value) return err('The two passwords don\u2019t match.');
+    }
+    busy = true;
+    const btn = $('#mm-ok', m.win); const label = btn.textContent; btn.textContent = 'Working\u2026';
+    try {
+      if (needCurrent && !(await checkMaster(cur))) { busy = false; btn.textContent = label; return err('That\u2019s not your current password.'); }
+      if (needNew) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        vault.key = await deriveKey(nw, salt, KDF_ITER);
+        vault.salt = salt; vault.iter = KDF_ITER; vault.hint = $('#mm-hint', m.win).value.trim();
+      } else { vault.key = null; vault.salt = null; vault.hint = ''; }
+      await persist();
+      m.close(true);
+      render(false);
+      toast(mode === 'set' ? 'Master password on. Everything is now encrypted.' : mode === 'change' ? 'Master password changed' : 'Master password turned off', { ico: 'lock', ms: 4500 });
+    } catch (e) { busy = false; btn.textContent = label; err('Something went wrong. Nothing was changed.'); }
+  };
+  $('#mm-ok', m.win).addEventListener('click', submit);
+  onEnter($$('input', m.win), submit);
+}
+
+function applyLook(look) {
+  const ac = ACCENTS.find(a => a.id === (look && look.accent)) || ACCENTS[0];
+  document.documentElement.style.setProperty('--accent', ac.color);
+  const uf = UI_FONTS.find(f => f.id === (look && look.uiFont)) || UI_FONTS[0];
+  loadFont(uf);
+  document.documentElement.style.setProperty('--font-ui', `'${uf.family}', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif`);
+  const ws = (look && look.workspace) || 'Tangerine';
+  $('#brand-workspace').textContent = ws;
+  $('#brand-name').textContent = '';
+  return ws;
+}
+function showLock() {
+  const env = readEnvelope();
+  const ws = applyLook(env && env.look);
+  $('#lock-title').textContent = `${ws} is locked`;
+  $('#lock-hint').textContent = env && env.hint ? `Hint: ${env.hint}` : '';
+  $('#lock-pw').value = '';
+  $('#lock-err').textContent = '';
+  document.body.classList.add('locked');
+  $('#lock').classList.add('show');
+  $('#lock').setAttribute('aria-hidden', 'false');
+  $('#app').setAttribute('aria-hidden', 'true');
+  setTimeout(() => $('#lock-pw').focus(), 120);
+}
+function hideLock() {
+  $('#lock').classList.remove('show');
+  $('#lock').setAttribute('aria-hidden', 'true');
+  $('#app').removeAttribute('aria-hidden');
+  document.body.classList.remove('locked');
+}
+async function lockApp() {
+  if (!vault.key || vault.locked) return;
+  if (ed.note) closeEditor(true);
+  while (modalStack.length) modalStack[modalStack.length - 1].close();
+  closeMenu(); hideSelTb();
+  clearTimeout(saveTimer);
+  await persist();
+  vault.locked = true; vault.key = null; vault.salt = null;
+  state = null; trash.clear(); ui.revealed.clear();
+  $('#view').innerHTML = ''; $('#folder-list').innerHTML = '';
+  $$('.toast').forEach(t => t.remove());
+  showLock();
+}
+async function unlock(pw) {
+  const env = readEnvelope();
+  if (!env) return true;
+  const { data, key, salt, iter } = await openEnvelope(env, pw); // throws on a wrong password
+  Object.assign(vault, { key, salt, iter, hint: env.hint || '', locked: false });
+  state = migrate(data);
+  return true;
+}
+(function wireLock() {
+  const form = $('#lock-form'), card = $('#lock .mac');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = $('#lock-pw').value;
+    const btn = $('#lock-btn');
+    if (!pw) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return; }
+    btn.disabled = true; btn.textContent = 'Unlocking\u2026';
+    try {
+      await unlock(pw);
+      hideLock();
+      lastActive = Date.now();
+      if (!booted) boot(); else { applySettings(); go('home'); }
+    } catch (err) {
+      $('#lock-err').textContent = 'That\u2019s not the right password.';
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      $('#lock-pw').select();
+    }
+    btn.disabled = false; btn.textContent = 'Unlock';
+  });
+  card.addEventListener('animationend', e => { if (e.animationName === 'shake') card.classList.remove('shake'); });
+  $('#lock-forgot').addEventListener('click', async () => {
+    const ok = await confirmBox({ title: 'Start over?', message: 'Without the master password your notes can\u2019t be opened. Starting over permanently erases everything stored in this browser. Backup files you downloaded aren\u2019t affected.', ok: 'Erase and start over' });
+    if (!ok) return;
+    Object.assign(vault, { key: null, salt: null, hint: '', locked: false });
+    state = seedState(); trash.clear();
+    await persist();
+    hideLock();
+    if (!booted) boot(); else { applySettings(); go('home'); }
+  });
+})();
+let lastActive = Date.now();
+['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  if (!vault.key || vault.locked || !state) return;
+  const mins = Number(state.settings.autoLock) || 0;
+  if (mins > 0 && Date.now() - lastActive > mins * 60e3) lockApp();
+}, 10000);
+
 /* ---------------- boot ---------------- */
-function boot() {
+let booted = false;
+function hydrateStatic() {
   $$('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
   $$('[data-kbd]').forEach(el => { el.textContent = `${MOD} ${el.dataset.kbd}`; });
+}
+function boot() {
+  booted = true;
   applySettings();
   cleanupOrphans();
   reconcile();
@@ -1795,4 +2056,10 @@ function boot() {
   window.addEventListener('resize', () => { $$('.seg').forEach(placePill); $$('.carousel').forEach(initCarousel); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { $$('.seg').forEach(placePill); $$('.carousel').forEach(initCarousel); });
 }
-boot();
+function start() {
+  hydrateStatic();
+  if (readEnvelope()) { vault.locked = true; showLock(); return; }
+  state = loadState() || seedState();
+  boot();
+}
+start();

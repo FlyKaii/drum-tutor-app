@@ -6,7 +6,7 @@ A note-taking site with an orange theme, coloured folders, a password manager th
 
 Download this folder and double-click `index.html`. Opening it straight from your computer (not from a website) is what lets the browser open local files and folders.
 
-Everything is saved in your browser on that computer. Use **Settings > Download backup** now and then.
+Everything is saved in your browser on that computer. Use **Settings > Download backup** now and then. Without a master password, it's stored as plain text.
 
 ## Highlights
 
@@ -14,6 +14,7 @@ Everything is saved in your browser on that computer. Use **Settings > Download 
 - **Folders:** create them with any colour (presets or a custom picker).
 - **Passwords from notes:** highlight text in a note, press the key button, and give it a title. The text stays highlighted. If you delete it from the note, it's removed from Passwords too (Undo or Ctrl/Cmd+Z brings it back).
 - **File links in notes and the Documents portal:** paste a file's location. On click, choose **Open in app** or **Open file location**, and tick **Always do this** to skip the question next time.
+- **Master password (optional):** encrypts everything stored in the browser (AES-256-GCM, key from PBKDF2-SHA256), shows a lock screen on every open, auto-locks after inactivity, and makes backups encrypted too. It can't be recovered if forgotten.
 - **Settings:** bubbly interface fonts, fun note fonts, orange shades, blur passwords, reduce motion.
 
 ## About opening files

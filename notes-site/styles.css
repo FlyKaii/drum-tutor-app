@@ -734,6 +734,44 @@ input[type=range] { accent-color: var(--accent); width: 200px; }
 .help-card p + p { margin-top: 8px; }
 .help-card .kbd { font-size: 11.5px; }
 
+/* ---------- Master password & lock screen ---------- */
+.set-title { display: flex; align-items: center; gap: 10px; }
+.set-title h2 { font-size: 18px; font-weight: 800; }
+select.input { width: auto; min-width: 190px; cursor: pointer; font-weight: 600; }
+.meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; align-items: center; }
+.meter i { height: 5px; border-radius: 3px; background: rgba(0,0,0,.08); transition: background .3s, transform .4s var(--spring); }
+.meter small { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--muted); text-align: left; }
+.meter[data-s="1"] i:nth-child(-n+1) { background: #EE4A30; }
+.meter[data-s="2"] i:nth-child(-n+2) { background: #F5A623; }
+.meter[data-s="3"] i:nth-child(-n+3) { background: #8CC63F; }
+.meter[data-s="4"] i:nth-child(-n+4) { background: #2EB872; }
+.warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #FFF4E5; color: #7A4A12; font-size: 13px; line-height: 1.45; text-align: left; box-shadow: inset 0 0 0 1px #FBDDB2; }
+.warn .ic { width: 16px; height: 16px; margin-top: 1px; color: #E8891A; }
+
+.lock {
+  position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; padding: 20px; overflow: hidden;
+  background: rgba(240, 235, 229, .78); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%);
+  opacity: 0; pointer-events: none; transition: opacity .5s var(--ease);
+}
+.lock.show { opacity: 1; pointer-events: auto; }
+.lock .blob { position: absolute; border-radius: 50%; filter: blur(50px); opacity: .55; animation: blobFloat 14s ease-in-out infinite alternate; }
+.lock .b1 { width: 420px; height: 420px; left: 8%; top: 6%; background: var(--accent); }
+.lock .b2 { width: 360px; height: 360px; right: 6%; bottom: 4%; background: #FFC27A; animation-delay: -5s; }
+.lock .b3 { width: 260px; height: 260px; right: 30%; top: 12%; background: color-mix(in srgb, var(--accent) 60%, #FF6B8A); opacity: .35; animation-delay: -9s; }
+@keyframes blobFloat { to { transform: translate(60px, -40px) scale(1.15); } }
+.lock .mac { position: relative; width: min(380px, 100%); animation: none; opacity: 0; transform: scale(.88) translateY(16px); transition: transform .65s var(--spring), opacity .35s var(--ease); }
+.lock.show .mac { opacity: 1; transform: none; }
+.lock .mac.shake { animation: shake .45s var(--ease); }
+.lock-form { display: flex; gap: 8px; margin-top: 18px; }
+.lock-form .input { flex: 1; min-width: 0; height: 40px; }
+.lock-form .mbtn { height: 40px; }
+.lock-form .mbtn:disabled { opacity: .7; cursor: progress; }
+.lock-err { min-height: 1.3em; margin-top: 8px; font-size: 13px; font-weight: 700; color: #D33F27; }
+.lock-hint { text-align: center; margin-top: 0; }
+.lock-forgot { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--muted); padding: 4px 8px; border-radius: 8px; transition: color .2s, background .2s; }
+.lock-forgot:hover { color: var(--accent-strong); background: var(--accent-softer); }
+body.locked .app { filter: blur(3px); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .pw-row { grid-template-columns: 46px 1fr auto; }
