@@ -4,7 +4,7 @@ A note-taking site with an orange theme, coloured folders, a password manager th
 
 ## How to open it
 
-Download this folder and double-click `index.html`. Opening it straight from your computer (not from a website) is what lets the browser open local files and folders.
+The whole site is one file, `index.html`, with its styling and code built in. Save it anywhere on your computer (rename it if you like) and double-click it. Opening it straight from your computer (not from a website) is what lets the browser open local files and folders.
 
 Everything is saved in your browser on that computer. Use **Settings > Download backup** now and then. Without a master password, it's stored as plain text.
 
